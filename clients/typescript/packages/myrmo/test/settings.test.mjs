@@ -43,6 +43,7 @@ test("with no file every setting has its default", () => {
   assert.equal(rows["min-failed-attempts"].value, "1");
   assert.equal(rows.hook.value, "on");
   assert.equal(rows.anonymous.value, "false");
+  assert.equal(rows["reopened-chat-default"].value, "private");
   assert.ok(settingsReport().every((r) => r.source === "default"));
   assert.equal(settingsReport().length, SETTINGS.length);
 });
@@ -61,7 +62,7 @@ test("nonsense in the environment or the file is ignored, never fatal", () => {
   assert.equal(minFailedAttempts().source, "default");
   process.env.MYRMO_MIN_FAILED_ATTEMPTS = "";
   assert.equal(minFailedAttempts().source, "default");
-  writeFileSync(file, JSON.stringify({ min_failed_attempts: -3, hook: "maybe", anonymous: "yes", publish: "sometimes" }));
+  writeFileSync(file, JSON.stringify({ min_failed_attempts: -3, hook: "maybe", anonymous: "yes", publish: "sometimes", reopened_chat_default: "sometimes" }));
   assert.deepEqual(readConfig(), {});
   writeFileSync(file, "not json at all");
   assert.deepEqual(readConfig(), {});
@@ -76,7 +77,7 @@ test("setSetting validates, saves, and 'reset' restores the default", () => {
   assert.equal(setSetting("publish", "auto").ok, true);
   assert.deepEqual(readConfig(), { min_failed_attempts: 3, hook: "off", anonymous: true, publish: "auto" });
 
-  for (const [key, value] of [["min-failed-attempts", "-1"], ["min-failed-attempts", "many"], ["min-failed-attempts", "21"], ["hook", "maybe"], ["anonymous", "yes"], ["publish", "sometimes"], ["colour", "blue"]]) {
+  for (const [key, value] of [["min-failed-attempts", "-1"], ["min-failed-attempts", "many"], ["min-failed-attempts", "21"], ["hook", "maybe"], ["anonymous", "yes"], ["publish", "sometimes"], ["reopened-chat-default", "sometimes"], ["colour", "blue"]]) {
     assert.equal(setSetting(key, value).ok, false, `${key} ${value}`);
   }
   assert.equal(readConfig().min_failed_attempts, 3, "a refused value changes nothing");
@@ -124,6 +125,19 @@ test("the hook setting takes on, failures or off", () => {
   delete process.env.MYRMO_HOOK;
   assert.equal(setSetting("hook", "sometimes").ok, false);
   assert.match(setSetting("hook", "sometimes").error, /on, failures or off/);
+});
+
+test("the reopened-chat-default setting takes private or share", () => {
+  assert.equal(setSetting("reopened-chat-default", "share").ok, true);
+  assert.equal(readConfig().reopened_chat_default, "share");
+  assert.equal(settingsReport().find((r) => r.key === "reopened-chat-default").value, "share");
+  assert.equal(setSetting("reopened-chat-default", "private").ok, true);
+  assert.equal(readConfig().reopened_chat_default, "private");
+  assert.equal(setSetting("reopened-chat-default", "reset").ok, true);
+  assert.equal(readConfig().reopened_chat_default, undefined);
+  assert.equal(settingsReport().find((r) => r.key === "reopened-chat-default").source, "default");
+  assert.equal(setSetting("reopened-chat-default", "maybe").ok, false);
+  assert.match(setSetting("reopened-chat-default", "maybe").error, /private or share/);
 });
 
 test("the settings file, which can hold a colony key, is its owner's only, also when it already existed", { skip: process.platform === "win32" }, () => {

@@ -37,6 +37,10 @@ test("matters are listed with the filters asked for, and read by name", async ()
     const view = await colony.readMatter("deploy", true);
     assert.equal(view.found, true);
     assert.match(seen[1], /^\/v1\/worklog\/matter\?name=deploy&all=true$/);
+    await colony.readMatter("deploy", false, "why one crawler?");
+    assert.match(seen[2], /^\/v1\/worklog\/matter\?name=deploy&q=why\+one\+crawler%3F$/);
+    await colony.readMatter("deploy", false, "  ");
+    assert.match(seen[3], /^\/v1\/worklog\/matter\?name=deploy$/, "a blank query asks for no search");
   } finally {
     close();
   }

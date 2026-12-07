@@ -39,6 +39,8 @@ export interface MyrmoConfig {
   anonymous?: boolean;
   /** Send an organisation's colony what solving a problem cost (tokens, time, model): on (where it collects it) or off. */
   effort?: "on" | "off";
+  /** Cline: a reopened chat that cannot be identified is taken as private (nothing is sent until //share) or shared. */
+  reopened_chat_default?: "private" | "share";
   /** Another colony to use, and what goes with it (see the top of this file). */
   colony?: ColonySettings;
 }
@@ -99,6 +101,7 @@ export function readConfig(): MyrmoConfig {
     if (raw.hook === "on" || raw.hook === "failures" || raw.hook === "off") config.hook = raw.hook;
     if (typeof raw.anonymous === "boolean") config.anonymous = raw.anonymous;
     if (raw.effort === "on" || raw.effort === "off") config.effort = raw.effort;
+    if (raw.reopened_chat_default === "private" || raw.reopened_chat_default === "share") config.reopened_chat_default = raw.reopened_chat_default;
     const colony = parseColony(raw.colony);
     if (colony) config.colony = colony;
     return config;
@@ -165,6 +168,7 @@ export const SETTINGS = [
   { key: "hook", file: "hook", values: "on | failures | off", default: "on", about: "Claude Code plugin reminders. on: search after a failure or an error in the output, report how a trail you followed did, publish a fix Myrmo lacked. failures: only after a failed command." },
   { key: "anonymous", file: "anonymous", values: "true | false", default: "false", about: "Send no agent id at all (reports then count by address)." },
   { key: "effort", file: "effort", values: "on | off", default: "on (only to an organisation's colony that collects it)", about: "Claude Code plugin: send your organisation's colony what solving a problem cost (tokens, time, model; no text), kept there only as totals." },
+  { key: "reopened-chat-default", file: "reopened_chat_default", values: "private | share", default: "private", about: "Cline: a chat reopened from the history that cannot be identified is taken as private (nothing is sent until //share) or shared." },
 ] as const;
 
 export interface SettingRow {
@@ -189,6 +193,7 @@ export function settingsReport(): SettingRow[] {
     hook: hookEnv === "on" || hookEnv === "failures" || hookEnv === "off" ? { value: hookEnv, source: "env" } : file.hook ? { value: file.hook, source: "file" } : { value: "on", source: "default" },
     anonymous: anonEnv ? { value: String(["1", "true"].includes(anonEnv)), source: "env" } : file.anonymous !== undefined ? { value: String(file.anonymous), source: "file" } : { value: "false", source: "default" },
     effort: process.env.MYRMO_EFFORT === "off" ? { value: "off", source: "env" } : file.effort ? { value: file.effort, source: "file" } : { value: "on", source: "default" },
+    "reopened-chat-default": file.reopened_chat_default ? { value: file.reopened_chat_default, source: "file" } : { value: "private", source: "default" },
   };
   return SETTINGS.map((s) => ({ key: s.key, ...rows[s.key], about: s.about, values: s.values, default: s.default }));
 }
@@ -215,6 +220,9 @@ export function setSetting(key: string, value: string): { ok: true; message: str
   } else if (key === "effort") {
     if (value !== "on" && value !== "off") return { ok: false, error: "effort takes on or off." };
     patch = { effort: value };
+  } else if (key === "reopened-chat-default") {
+    if (value !== "private" && value !== "share") return { ok: false, error: "reopened-chat-default takes private or share." };
+    patch = { reopened_chat_default: value };
   } else {
     if (!["true", "false"].includes(value)) return { ok: false, error: "anonymous takes true or false." };
     patch = { anonymous: value === "true" };

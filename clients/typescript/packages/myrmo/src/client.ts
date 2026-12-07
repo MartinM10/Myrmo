@@ -209,11 +209,16 @@ export class Colony {
     return status === 404 ? null : data;
   }
 
-  /** One matter read for continuing it: where it stands, what was decided, tried and failed, concluded and learnt. */
-  async readMatter(name: string, everything = false): Promise<MatterView | null> {
-    const query = new URLSearchParams({ name: redactText(name, {}, this.policy).slice(0, 200) });
-    if (everything) query.set("all", "true");
-    const { status, data } = await this.request<MatterView>("GET", `/v1/worklog/matter?${query}`, undefined, undefined, true);
+  /**
+   * One matter read for continuing it: where it stands, what was decided, tried and failed, concluded and learnt. With a
+   * `query` (what you need to know about it), its events that answer it best come too, from all of it and not only the
+   * newest few of each kind (a colony that cannot search the work log ignores it).
+   */
+  async readMatter(name: string, everything = false, query?: string): Promise<MatterView | null> {
+    const params = new URLSearchParams({ name: redactText(name, {}, this.policy).slice(0, 200) });
+    if (everything) params.set("all", "true");
+    if (query?.trim()) params.set("q", redactText(query, {}, this.policy).slice(0, 300));
+    const { status, data } = await this.request<MatterView>("GET", `/v1/worklog/matter?${params}`, undefined, undefined, true);
     return status === 404 && !(data as { found?: boolean } | null)?.found && !(data as { matters?: unknown } | null)?.matters ? null : data;
   }
 
