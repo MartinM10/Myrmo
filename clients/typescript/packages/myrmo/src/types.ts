@@ -301,4 +301,10 @@ export type MatterView =
       failed_attempts: MatterEvent[];
       conclusions: MatterEvent[];
       facts: MatterEvent[];
+      /** The query a search inside the matter was asked, as the colony read it. */
+      searched?: string;
+      /** Its events that answer the query best, among those not shown above, best first. */
+      found_by_search?: (MatterEvent & { kind: string })[];
+      /** The colony could not search the matter this time: the view above is all there is. */
+      search_failed?: boolean;
     };
