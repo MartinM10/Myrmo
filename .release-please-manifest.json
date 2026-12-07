@@ -1,7 +1,7 @@
 {
-  ".": "0.61.1",
+  ".": "0.62.0",
   "protocol": "1.11.1",
-  "clients/typescript/packages/myrmo": "0.25.1",
-  "clients/typescript/packages/myrmo-mcp": "0.40.1",
+  "clients/typescript/packages/myrmo": "0.26.0",
+  "clients/typescript/packages/myrmo-mcp": "0.41.0",
   "clients/python": "0.20.1"
 }
