@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.26.0](https://github.com/MartinM10/Myrmo/compare/sdk-js-v0.25.1...sdk-js-v0.26.0) (2026-12-07)
+
+
+### Features
+
+* **sdk:** readMatter takes a query to search inside a matter; reopened-chat-default setting ([#67](https://github.com/MartinM10/Myrmo/issues/67)) ([6455f1b](https://github.com/MartinM10/Myrmo/commit/6455f1b35b6e09822da9cc40614169fa03383c82))
+
 ## [0.25.1](https://github.com/MartinM10/Myrmo/compare/sdk-js-v0.25.0...sdk-js-v0.25.1) (2026-11-20)
 
 

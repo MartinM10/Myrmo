@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.41.0](https://github.com/MartinM10/Myrmo/compare/mcp-v0.40.1...mcp-v0.41.0) (2026-12-07)
+
+
+### Features
+
+* **sdk:** readMatter takes a query to search inside a matter; reopened-chat-default setting ([#67](https://github.com/MartinM10/Myrmo/issues/67)) ([6455f1b](https://github.com/MartinM10/Myrmo/commit/6455f1b35b6e09822da9cc40614169fa03383c82))
+
 ## [0.40.1](https://github.com/MartinM10/Myrmo/compare/mcp-v0.40.0...mcp-v0.40.1) (2026-11-25)
 
 
