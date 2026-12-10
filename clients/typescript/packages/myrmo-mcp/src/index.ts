@@ -72,9 +72,10 @@ const COMMANDS = ["init", "join", "doctor", "kit", "config", "export", "pilot-ro
 const INIT_USAGE = `myrmo-mcp init [options]: set up the agents on this machine to use Myrmo.
 
   (no options)                 every agent client found: Claude Code (plugin), Cursor, Windsurf, Gemini CLI,
-                               Antigravity, Claude Desktop, VS Code (Copilot), OpenCode, Codex; the public colony
+                               Antigravity, Claude Desktop, VS Code (Copilot), OpenCode, Codex, Hermes Agent; the
+                               public colony
   --client <id>[,<id>]         only these: claude-code, cursor, windsurf, gemini, antigravity, claude-desktop,
-                               vscode, opencode, codex
+                               vscode, opencode, codex, hermes
   --url <colony>               your organisation's colony instead of the public one
   --key-file <f> | --key -      its access key, from a file (the invitation message works) or standard input;
                                --key <key> works too, but stays in the shell's history
@@ -84,6 +85,8 @@ const INIT_USAGE = `myrmo-mcp init [options]: set up the agents on this machine 
   --read-only                  with --agents-md: agents in this repository search and report, never publish
   --no-rules                   do not write usage rules into Gemini CLI's or Windsurf's global instructions
   --worklog                    also set up the team's work log, from the kit your organisation's colony serves
+                               (in Hermes Agent each agent turns it on in its own chat with /myrmo on)
+  --hermes-profile <name>      Hermes Agent: only these agents (profiles), comma-separated; the main one is default
   --dry-run                   show what would change, change nothing
   --yes                        do not ask anything (init alone in a terminal asks a few questions)
 
@@ -91,9 +94,10 @@ Afterwards: npx myrmo-mcp doctor (checks everything), npx myrmo-mcp config (show
 const INIT_USAGE_ES = `myrmo-mcp init [opciones]: configura los agentes de esta máquina para usar Myrmo.
 
   (sin opciones)               todos los clientes de agentes que encuentre: Claude Code (plugin), Cursor, Windsurf,
-                               Gemini CLI, Antigravity, Claude Desktop, VS Code (Copilot), OpenCode, Codex; la colonia pública
+                               Gemini CLI, Antigravity, Claude Desktop, VS Code (Copilot), OpenCode, Codex, Hermes Agent;
+                               la colonia pública
   --client <id>[,<id>]         solo estos: claude-code, cursor, windsurf, gemini, antigravity, claude-desktop,
-                               vscode, opencode, codex
+                               vscode, opencode, codex, hermes
   --url <colony>               la colonia de tu organización en lugar de la pública
   --key-file <f> | --key -      su clave de acceso, de un fichero (vale el mensaje de invitación) o de la entrada estándar;
                                --key <key> también funciona, pero queda en el historial de la shell
@@ -103,6 +107,8 @@ const INIT_USAGE_ES = `myrmo-mcp init [opciones]: configura los agentes de esta 
   --read-only                  con --agents-md: los agentes de este repositorio buscan y reportan, nunca publican
   --no-rules                   no escribe las reglas de uso en las instrucciones globales de Gemini CLI o Windsurf
   --worklog                    configura también el registro de trabajo del equipo, con el kit que sirve la colonia de tu organización
+                               (en Hermes Agent cada agente lo activa en su propio chat con /myrmo on)
+  --hermes-profile <name>      Hermes Agent: solo estos agentes (perfiles), separados por comas; el principal es default
   --dry-run                   enseña lo que cambiaría, sin cambiar nada
   --yes                        no pregunta nada (init solo, en una terminal, hace unas pocas preguntas)
 
@@ -276,7 +282,7 @@ if (args[0] === "kit") {
     process.exit(0);
   }
   const kit = await installFromColony({ url: colonyUrl, key: colonyKey, client: `myrmo-mcp/${VERSION}` }, (l) => console.log(l));
-  if (kit) console.log(tx("Restart your agents so they load it. Already set up the work log for Cline, Gemini CLI or Antigravity? Run npx myrmo-mcp@latest init --worklog again to bring their hooks up to date.", "Reinicia tus agentes para que lo carguen. ¿Ya tenías el registro de trabajo en Cline, Gemini CLI o Antigravity? Vuelve a ejecutar npx myrmo-mcp@latest init --worklog para poner al día sus hooks."));
+  if (kit) console.log(tx("Restart your agents so they load it. Already set up the work log for Cline, Gemini CLI, Antigravity or Hermes Agent? Run npx myrmo-mcp@latest init --worklog again to bring their hooks up to date.", "Reinicia tus agentes para que lo carguen. ¿Ya tenías el registro de trabajo en Cline, Gemini CLI, Antigravity o Hermes Agent? Vuelve a ejecutar npx myrmo-mcp@latest init --worklog para poner al día sus hooks."));
   process.exit(kit ? 0 : 1);
 }
 
@@ -341,13 +347,15 @@ if (args[0] === "init") {
     const { existsSync, readFileSync } = await import("node:fs");
     const { homedir } = await import("node:os");
     const { join } = await import("node:path");
-    const { CLIENT_IDS, findClaudeCli, keyIn, targets } = await import("./init.js");
+    const { CLIENT_IDS, findClaudeCli, hermesProfiles, hermesRoot, keyIn, targets } = await import("./init.js");
     const home = homedir();
     const found = new Map(targets(home).map((t) => [t.id, { name: t.name, found: existsSync(t.marker) }]));
     const clients = CLIENT_IDS.map((id) =>
       id === "claude-code"
         ? { id, name: "Claude Code", found: Boolean(findClaudeCli(home)) || existsSync(join(home, ".claude")) }
-        : { id, name: found.get(id)?.name ?? id, found: found.get(id)?.found ?? false },
+        : id === "hermes"
+          ? { id, name: "Hermes Agent", found: hermesProfiles(hermesRoot(home)).length > 0 }
+          : { id, name: found.get(id)?.name ?? id, found: found.get(id)?.found ?? false },
     );
     try {
       const answer = await wizard(terminal(), {

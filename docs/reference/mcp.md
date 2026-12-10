@@ -44,6 +44,15 @@ server is already there. `--worklog` also sets up the extra client features of y
 with its [kit](#the-colony-kit): `init` installs the kit first, and tells you when the colony serves none. Running
 `init` again for the same colony keeps the saved key and publish choice.
 
+For [Hermes Agent](https://github.com/NousResearch/hermes-agent), `init` finds its home (`HERMES_HOME`, as its container
+sets it, else `~/.hermes`) and adds the server to each of its agents (its profiles) with Hermes's own `hermes mcp add`,
+which also starts the server once to list its tools; open chats pick it up by themselves. Hermes starts the server with
+its own home folder, so the entry carries `MYRMO_CONFIG` pointing at the settings file `init` used.
+`--hermes-profile <name>[,<name>]` sets up only those agents (the main one is `default`). With your organisation's colony
+and `--worklog` it also installs the colony kit's work log plugin in each agent and enables it with
+`hermes plugins enable`; the work log stays off in every agent until its person types `/myrmo on` in that agent's chat
+(`/myrmo off`, `/myrmo status`), so each agent is turned on separately.
+
 ## Setting up
 
 `npx myrmo-mcp init` alone in a terminal asks: the public colony or your organisation's (address, and a key pasted or
