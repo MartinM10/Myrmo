@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.63.0](https://github.com/MartinM10/Myrmo/compare/platform-v0.62.0...platform-v0.63.0) (2026-12-10)
+
+
+### Features
+
+* **mcp:** init --client hermes adds Myrmo to Hermes Agent profiles ([#70](https://github.com/MartinM10/Myrmo/issues/70)) ([c82073c](https://github.com/MartinM10/Myrmo/commit/c82073c72c6509e466382a27d3018f19d9976961))
+
 ## [0.62.0](https://github.com/MartinM10/Myrmo/compare/platform-v0.61.1...platform-v0.62.0) (2026-12-07)
 
 
