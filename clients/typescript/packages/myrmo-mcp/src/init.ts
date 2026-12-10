@@ -16,7 +16,7 @@
 import { spawnSync } from "node:child_process";
 import { chmodSync, copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
-import { dirname, join } from "node:path";
+import { basename, dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { readConfig, writeConfig, type PublishMode } from "myrmo";
 import { VERSION } from "./server.js";
@@ -259,12 +259,14 @@ export interface InitOptions {
   kit?: KitInfo | null; // the colony kit in use (src/kit.ts finds or installs it before init runs); the work log needs it
   env?: NodeJS.ProcessEnv; // where to look for the claude command (default: the process environment)
   rules?: boolean; // write the usage rules to Gemini CLI's and Windsurf's global instructions (default true)
+  hermesProfiles?: string[]; // Hermes Agent's agents (profiles) to set up; empty for all of them
+  runCommand?: CommandRunner; // how init runs hermes and node (a test stands in for it)
   home?: string;
   log?: (line: string) => void;
 }
 
 const CLAUDE_CODE = "claude-code";
-export const CLIENT_IDS = [CLAUDE_CODE, "cursor", "windsurf", "gemini", "antigravity", "claude-desktop", "vscode", "opencode", "codex"];
+export const CLIENT_IDS = [CLAUDE_CODE, "cursor", "windsurf", "gemini", "antigravity", "claude-desktop", "vscode", "opencode", "codex", "hermes"];
 export const MARKETPLACE = "MartinM10/Myrmo";
 export const PLUGIN = "myrmo@myrmo";
 
@@ -687,6 +689,149 @@ export function installGeminiHooks(opts: InitOptions, home: string, log: (l: str
   else log(tx(`Gemini CLI: ${opts.dryRun ? "would install" : "installed"} the work log hooks (${GEMINI_HOOK_EVENTS.join(", ")}) in ${file}; restart Gemini CLI`, `Gemini CLI: ${opts.dryRun ? "se instalarían" : "instalados"} los hooks del registro de trabajo (${GEMINI_HOOK_EVENTS.join(", ")}) en ${file}; reinicia Gemini CLI`));
 }
 
+/** What init runs a command with, and how a test stands in for it. */
+export type CommandRunner = (cmd: string, args: string[], o: { env: NodeJS.ProcessEnv; input?: string }) => { status: number | null; stdout: string; stderr: string };
+
+const runCommand: CommandRunner = (cmd, args, o) => {
+  const r = spawnSync(cmd, args, { env: o.env, input: o.input ?? "", encoding: "utf8", timeout: 180_000 });
+  return { status: r.status, stdout: String(r.stdout ?? ""), stderr: String(r.stderr ?? r.error?.message ?? "") };
+};
+
+export const HERMES_PLUGIN = "myrmo-worklog";
+
+/**
+ * Hermes Agent's home: HERMES_HOME (a Hermes container sets it, /opt/data), else ~/.hermes. When HERMES_HOME names one
+ * of its profiles, the home is the one that holds it.
+ */
+export function hermesRoot(home: string, env: NodeJS.ProcessEnv = process.env): string {
+  const set = env.HERMES_HOME?.trim();
+  if (!set) return join(home, ".hermes");
+  return basename(dirname(set)) === "profiles" ? dirname(dirname(set)) : set;
+}
+
+/** Hermes's agents (its profiles): the default one, in the home itself, and each named one under profiles/. */
+export function hermesProfiles(root: string): { name: string; dir: string }[] {
+  const found: { name: string; dir: string }[] = [];
+  if (existsSync(join(root, "config.yaml"))) found.push({ name: "default", dir: root });
+  try {
+    for (const name of readdirSync(join(root, "profiles")).sort()) {
+      const dir = join(root, "profiles", name);
+      if (!name.startsWith(".") && existsSync(join(dir, "config.yaml"))) found.push({ name, dir });
+    }
+  } catch {
+    /* no named profiles */
+  }
+  return found;
+}
+
+/** The hermes command: MYRMO_HERMES_BIN, else the PATH. */
+export function findHermes(env: NodeJS.ProcessEnv = process.env, platform: NodeJS.Platform = process.platform): string | null {
+  if (env.MYRMO_HERMES_BIN?.trim()) return env.MYRMO_HERMES_BIN.trim();
+  for (const dir of (env.PATH ?? env.Path ?? "").split(platform === "win32" ? ";" : ":")) {
+    if (!dir) continue;
+    for (const exe of platform === "win32" ? ["hermes.exe", "hermes.cmd"] : ["hermes"]) {
+      if (existsSync(join(dir, exe))) return join(dir, exe);
+    }
+  }
+  return null;
+}
+
+/** Whether a profile's config.yaml already starts this version of the server as "myrmo", with these settings. */
+export function hermesHasServer(configText: string, version: string, settings: string): boolean {
+  const block = /^mcp_servers:\n((?:[ \t].*\n|\n)*)/m.exec(configText.endsWith("\n") ? configText : `${configText}\n`)?.[1] ?? "";
+  const myrmo = /^([ \t]+)myrmo:\n((?:\1[ \t]+.*\n|\n)*)/m.exec(block)?.[2] ?? "";
+  return myrmo.includes(`myrmo-mcp@${version}`) && myrmo.includes(settings);
+}
+
+/**
+ * Hermes Agent: the MCP server in each of its agents (profiles), through Hermes's own commands (`hermes mcp add`, which
+ * also starts the server once to list its tools), and with --worklog the kit's plugin for the work log, enabled with
+ * `hermes plugins enable`. The plugin is off in every agent until its person types /myrmo on in that agent's chat, so
+ * putting it in all of them chooses nothing for anyone. `--hermes-profile` narrows it to some agents.
+ */
+export function installHermes(opts: InitOptions, home: string, log: (l: string) => void, wanted: (id: string) => boolean = () => true): string | null {
+  if (!wanted("hermes")) return null;
+  const env = opts.env ?? process.env;
+  const root = hermesRoot(home, env);
+  const all = hermesProfiles(root);
+  if (all.length === 0) {
+    if (opts.clients.includes("hermes")) log(tx(`Hermes Agent: no Hermes home at ${root} (set HERMES_HOME to it)`, `Hermes Agent: no hay ninguna carpeta de Hermes en ${root} (pon su ruta en HERMES_HOME)`));
+    return null;
+  }
+  const chosen = opts.hermesProfiles?.length ? all.filter((p) => opts.hermesProfiles!.includes(p.name)) : all;
+  for (const name of opts.hermesProfiles ?? []) {
+    if (!all.some((p) => p.name === name)) log(tx(`Hermes Agent: there is no agent (profile) called ${name}; there are: ${all.map((p) => p.name).join(", ")}`, `Hermes Agent: no hay ningún agente (perfil) llamado ${name}; hay: ${all.map((p) => p.name).join(", ")}`));
+  }
+  if (chosen.length === 0) return null;
+  const run = opts.runCommand ?? runCommand;
+  const bin = findHermes(env);
+  const settings = env.MYRMO_CONFIG?.trim() || join(home, ".myrmo", "config.json");
+  const entry = serverEntry();
+  const names = chosen.map((p) => p.name).join(", ");
+  const hermes = (p: { dir: string }, args: string[], input?: string) => run(bin!, args, { env: { ...env, HERMES_HOME: p.dir }, input });
+  const said = (r: { stdout: string; stderr: string }) => (r.stderr || r.stdout).trim().split("\n").filter(Boolean).slice(-1)[0] ?? "";
+
+  // The server, in each agent. Hermes runs it with its own HOME, so the settings file goes with it.
+  const addArgs = ["mcp", "add", "myrmo", "--env", `MYRMO_CONFIG=${settings}`, "--", entry.command, ...entry.args];
+  for (const p of chosen) {
+    const file = join(p.dir, "config.yaml");
+    const text = existsSync(file) ? readFileSync(file, "utf8") : "";
+    if (hermesHasServer(text, VERSION, settings)) {
+      log(tx(`Hermes Agent (${p.name}): already set up (${file})`, `Hermes Agent (${p.name}): ya configurado (${file})`));
+      continue;
+    }
+    if (opts.dryRun || !bin) {
+      const cmd = `HERMES_HOME=${p.dir} hermes ${addArgs.join(" ")}`;
+      log(opts.dryRun ? tx(`Hermes Agent (${p.name}): would run: ${cmd}`, `Hermes Agent (${p.name}): se ejecutaría: ${cmd}`) : tx(`Hermes Agent (${p.name}): no "hermes" command found; run: ${cmd}`, `Hermes Agent (${p.name}): no se encontró el comando "hermes"; ejecuta: ${cmd}`));
+      continue;
+    }
+    // It asks whether to replace a "myrmo" it already has, and which tools to turn on: yes, and all of them.
+    const r = hermes(p, addArgs, "Y\nY\nY\n");
+    const after = existsSync(file) ? readFileSync(file, "utf8") : "";
+    if (r.status === 0 && hermesHasServer(after, VERSION, settings)) log(tx(`Hermes Agent (${p.name}): added the "myrmo" server (myrmo-mcp ${VERSION}); open chats pick it up by themselves`, `Hermes Agent (${p.name}): añadido el servidor "myrmo" (myrmo-mcp ${VERSION}); los chats abiertos lo recogen solos`));
+    else log(tx(`Hermes Agent (${p.name}): "hermes mcp add" did not save it (${said(r) || "no output"}); run: HERMES_HOME=${p.dir} hermes ${addArgs.join(" ")}`, `Hermes Agent (${p.name}): "hermes mcp add" no lo guardó (${said(r) || "sin salida"}); ejecuta: HERMES_HOME=${p.dir} hermes ${addArgs.join(" ")}`));
+  }
+
+  if (!opts.private) return "Hermes Agent";
+  if (!opts.worklog) {
+    log(tx(`Hermes Agent: to let each agent keep a work log for the team (turned on in its chat with /myrmo on), run this again with --worklog`, `Hermes Agent: para que cada agente pueda llevar un registro de trabajo para el equipo (se activa en su chat con /myrmo on), ejecuta esto otra vez con --worklog`));
+    return "Hermes Agent";
+  }
+  if (!kitFor(opts, "Hermes Agent", "hermes-hook.mjs", log)) return "Hermes Agent";
+  const scripts = join(home, ".myrmo", "hooks");
+  const hook = join(scripts, "hermes-hook.mjs");
+  if (!opts.dryRun) {
+    copyHookScripts(opts, scripts);
+    writeInstallVersion(home, VERSION, opts.dryRun, log);
+  }
+  for (const p of chosen) {
+    const dir = join(p.dir, "plugins", HERMES_PLUGIN);
+    if (opts.dryRun) {
+      log(tx(`Hermes Agent (${p.name}): would write the work log plugin to ${dir} and run: hermes plugins enable ${HERMES_PLUGIN}`, `Hermes Agent (${p.name}): se escribiría el plugin del registro de trabajo en ${dir} y se ejecutaría: hermes plugins enable ${HERMES_PLUGIN}`));
+      continue;
+    }
+    // The kit writes its own plugin, so that it is the one the colony serves.
+    const wrote = run(process.execPath, [hook, "--install-plugin", dir, "--config", settings], { env });
+    if (wrote.status !== 0) {
+      log(tx(`Hermes Agent (${p.name}): the work log plugin could not be written (${said(wrote) || "no output"})`, `Hermes Agent (${p.name}): no se pudo escribir el plugin del registro de trabajo (${said(wrote) || "sin salida"})`));
+      continue;
+    }
+    const enable = `HERMES_HOME=${p.dir} hermes plugins enable ${HERMES_PLUGIN} --no-allow-tool-override`;
+    if (!bin) {
+      log(tx(`Hermes Agent (${p.name}): wrote the work log plugin to ${dir}; no "hermes" command found, so enable it with: ${enable}`, `Hermes Agent (${p.name}): escrito el plugin del registro de trabajo en ${dir}; no se encontró el comando "hermes", así que actívalo con: ${enable}`));
+      continue;
+    }
+    const r = hermes(p, ["plugins", "enable", HERMES_PLUGIN, "--no-allow-tool-override"]);
+    if (r.status === 0) log(tx(`Hermes Agent (${p.name}): work log plugin installed and enabled (${dir})`, `Hermes Agent (${p.name}): plugin del registro de trabajo instalado y activado (${dir})`));
+    else log(tx(`Hermes Agent (${p.name}): wrote the work log plugin to ${dir}, but enabling it failed (${said(r) || "no output"}); run: ${enable}`, `Hermes Agent (${p.name}): escrito el plugin del registro de trabajo en ${dir}, pero no se pudo activar (${said(r) || "sin salida"}); ejecuta: ${enable}`));
+  }
+  log(tx(
+    `Hermes Agent: the work log is OFF in every agent (${names}) until its person types /myrmo on in that agent's chat (/myrmo off stops it, /myrmo status says how it is; routines stay out unless /myrmo cron on). Each agent is turned on separately. Restart Hermes (or its container) if a chat does not know /myrmo yet.`,
+    `Hermes Agent: el registro de trabajo está DESACTIVADO en todos los agentes (${names}) hasta que su persona escriba /myrmo on en el chat de ese agente (/myrmo off lo para, /myrmo status dice cómo está; las rutinas quedan fuera salvo con /myrmo cron on). Cada agente se activa por separado. Reinicia Hermes (o su contenedor) si un chat aún no conoce /myrmo.`,
+  ));
+  return "Hermes Agent";
+}
+
 /** This machine or a private network: where plain http does not carry a key across the internet. */
 export function nearbyHost(hostname: string): boolean {
   const h = hostname.toLowerCase().replace(/^\[|\]$/g, "");
@@ -842,6 +987,13 @@ export function runInit(opts: InitOptions): { configured: string[]; skipped: str
     log(tx(`${t.name}: ${verb} add the "myrmo" server to ${t.file}`, `${t.name}: ${opts.dryRun ? "se añadiría" : "añadido"} el servidor "myrmo" a ${t.file}`));
   }
 
+  // Hermes Agent: its own commands write its settings. The work log goes with the organisation's colony, the one given
+  // now or the one saved before (`init --worklog` on its own).
+  const savedColony = opts.url ? undefined : readConfig().colony;
+  const ownColony = opts.url ? opts.private : Boolean(savedColony?.url && (savedColony.private === true || savedColony.api_key));
+  const hermes = installHermes({ ...opts, private: ownColony }, home, log, wanted);
+  if (hermes) configured.push(hermes);
+
   if (opts.private && wanted("claude-desktop") && (configured.includes("Claude Desktop") || skipped.includes("Claude Desktop"))) {
     log(
       tx(
@@ -910,6 +1062,11 @@ export function parseInitArgs(args: string[], readStdin: () => string = () => re
     else if (a === "--no-rules") opts.rules = false;
     else if (a === "--private") opts.private = true;
     else if (a === "--worklog") opts.worklog = true;
+    else if (a === "--hermes-profile") {
+      const names = (args[++i] ?? "").split(",").map((n) => n.trim()).filter(Boolean);
+      if (!names.length || names.some((n) => n.startsWith("--"))) return tx("--hermes-profile needs the name of a Hermes agent (profile), or several separated by commas; the default one is called default", "--hermes-profile necesita el nombre de un agente (perfil) de Hermes, o varios separados por comas; el principal se llama default");
+      opts.hermesProfiles = [...new Set([...(opts.hermesProfiles ?? []), ...names])];
+    }
     else if (a === "--key-file") {
       // The key stays out of the command line, so out of the shell's history and the process list.
       const file = args[++i];
@@ -946,7 +1103,7 @@ export function parseInitArgs(args: string[], readStdin: () => string = () => re
       }
       else if (value === "auto" || value === "ask" || value === "off") opts.publish = value;
       else return tx("--publish takes auto, ask or off", "--publish acepta auto, ask u off");
-    } else return tx(`Unknown option ${a}.`, `Opción desconocida ${a}.`) + ` ${tx("Usage:", "Uso:")} myrmo-mcp init [--client <id>]... [--agents-md [file] [--read-only]] [--url <colony> [--key <key> | --key - | --key-file <file>] [--private] [--publish auto|ask|off]] [--no-rules] [--worklog] [--dry-run]`;
+    } else return tx(`Unknown option ${a}.`, `Opción desconocida ${a}.`) + ` ${tx("Usage:", "Uso:")} myrmo-mcp init [--client <id>]... [--agents-md [file] [--read-only]] [--url <colony> [--key <key> | --key - | --key-file <file>] [--private] [--publish auto|ask|off]] [--no-rules] [--worklog] [--hermes-profile <name>] [--dry-run]`;
   }
   if ((opts.key || opts.publish) && !opts.url) return tx("--key and --publish go with --url: they belong to one colony", "--key y --publish van con --url: pertenecen a una colonia");
   if (opts.url) {

@@ -23,6 +23,19 @@ export function fakeKit({ tools = true, text = true } = {}) {
   // The kit's copy of a shared module is not the package's: a test can tell which one was installed.
   writeFileSync(join(dir, "lookup.mjs"), `${readFileSync(join(HOOKS, "lookup.mjs"), "utf8")}\n${KIT_COPY}\n`);
   for (const name of KIT_AGENT_SCRIPTS) writeFileSync(join(dir, name), "// a kit script\nexport {};\n");
+  // Hermes Agent's: init asks it to write its plugin (--install-plugin <dir> --config <file>).
+  writeFileSync(join(dir, "hermes-hook.mjs"), `// a kit script
+import { mkdirSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+const args = process.argv.slice(2);
+const at = (f) => args[args.indexOf(f) + 1];
+if (args.includes("--install-plugin")) {
+  mkdirSync(at("--install-plugin"), { recursive: true });
+  writeFileSync(join(at("--install-plugin"), "plugin.yaml"), "name: myrmo-worklog\\n");
+  writeFileSync(join(at("--install-plugin"), "__init__.py"), "CONFIG = " + JSON.stringify(at("--config")) + "\\n");
+  process.stdout.write(JSON.stringify({ installed: at("--install-plugin"), changed: true }));
+}
+`);
   if (tools) {
     writeFileSync(
       join(dir, "mcp-tools.mjs"),
