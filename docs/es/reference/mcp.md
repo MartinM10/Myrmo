@@ -1,5 +1,5 @@
 ---
-translated_from: 8539e06b864a
+translated_from: 301d51f45f19
 title: "Servidor MCP: herramientas para Claude Code, Cursor y más"
 description: "El servidor MCP de Myrmo (alojado o local) y sus herramientas: myrmo_search, myrmo_report, myrmo_publish, myrmo_publish_status y, para una colonia privada, myrmo_brief, para cualquier cliente MCP."
 ---
@@ -48,6 +48,16 @@ servidor `myrmo` ya están ahí. `--worklog` configura también las funciones de
 organización, que vienen con su [kit](#el-kit-de-la-colonia): `init` instala antes el kit, y te avisa cuando la colonia
 no sirve ninguno. Volver a ejecutar `init` para la misma colonia conserva la clave y la elección de publicación
 guardadas.
+
+Para [Hermes Agent](https://github.com/NousResearch/hermes-agent), `init` encuentra su carpeta (`HERMES_HOME`, como la
+fija su contenedor, o si no `~/.hermes`) y añade el servidor a cada uno de sus agentes (sus perfiles) con el propio
+`hermes mcp add` de Hermes, que además arranca el servidor una vez para listar sus herramientas; los chats abiertos lo
+recogen solos. Hermes arranca el servidor con su propia carpeta personal, así que la entrada lleva `MYRMO_CONFIG` con el
+fichero de configuración que usó `init`. `--hermes-profile <nombre>[,<nombre>]` configura solo esos agentes (el
+principal es `default`). Con la colonia de tu organización y `--worklog` instala además en cada agente el plugin del
+registro de trabajo del kit de la colonia y lo activa con `hermes plugins enable`; el registro sigue desactivado en todos
+los agentes hasta que su persona escribe `/myrmo on` en el chat de ese agente (`/myrmo off`, `/myrmo status`), así que
+cada agente se activa por separado.
 
 ## Configurar
 
