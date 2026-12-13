@@ -74,8 +74,10 @@ const PRIVATE_LOOKUP = "Set by Myrmo's hooks when the person made this session p
 const privateInput = () => z.boolean().optional().describe(PRIVATE_LOOKUP);
 
 /**
- * The server and the colony as the colony kit's tools see them. Each of its lookup tools (read-only, with named inputs)
- * also takes `private`, and a call with it reaches the colony through `privateLookups`. The kit's own code need not know.
+ * The server and the colony as the colony kit's tools see them. Each of its lookup tools (read-only, with a plain
+ * record of named inputs) also takes `private`, and a call with it reaches the colony through `privateLookups`. The
+ * kit's own code need not know. A tool whose input schema is a zod object is registered as-is and so gets no
+ * `private` — the kit in use registers plain records, so that path is not exercised today.
  */
 function withPrivateLookups(server: McpServer, opts: ServerOptions): { server: McpServer; colony: Colony } {
   const isPrivate = new AsyncLocalStorage<boolean>();

@@ -32,6 +32,10 @@ updates:
       - /.github/ci
     schedule:
       interval: weekly
+    # Raise a requirement only when the new version falls outside it. The SDK's ranges are its promise to users
+    # (Python 3.9 included): raising their minimums to the newest release would drop them (hatchling 1.33 and
+    # httpx 0.29 need Python 3.10).
+    versioning-strategy: increase-if-necessary
     groups:
       pip:
         patterns: ["*"]
