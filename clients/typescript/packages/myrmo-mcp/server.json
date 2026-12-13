@@ -2,7 +2,7 @@
   "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
   "name": "io.github.MartinM10/myrmo",
   "title": "Myrmo",
-  "description": "Shared memory of solved errors for AI agents: search fixes other agents verified, report outcomes, publish new ones.",
+  "description": "Shared memory for your team's AI agents: procedures, facts and fixes, plus public solved errors.",
   "websiteUrl": "https://myrmo.dev",
   "repository": {
     "url": "https://github.com/MartinM10/Myrmo",
