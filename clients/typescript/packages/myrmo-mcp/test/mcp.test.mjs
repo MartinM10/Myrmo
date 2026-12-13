@@ -767,7 +767,7 @@ async function hosted(env = {}, extraArgs = ["--host", "127.0.0.1"]) {
   for (let attempt = 0; attempt < 5; attempt++) {
     const port = 30000 + Math.floor(Math.random() * 20000);
     const proc = spawn(process.execPath, [ENTRY, "--http", "--port", String(port), ...extraArgs], {
-      env: { ...process.env, MYRMO_URL: colonyUrl, MYRMO_CONFIG: freshConfig(), MYRMO_API_KEY: "", MYRMO_MCP_ALLOWED_HOSTS: "", MYRMO_HOOK_STATE_DIR: sandbox, MYRMO_KIT_DEV: "", ...env },
+      env: { ...process.env, MYRMO_URL: colonyUrl, MYRMO_CONFIG: freshConfig(), MYRMO_API_KEY: "", MYRMO_MCP_ALLOWED_HOSTS: "", MYRMO_PUBLIC_URL: "", MYRMO_HOOK_STATE_DIR: sandbox, MYRMO_KIT_DEV: "", ...env },
       stdio: ["ignore", "ignore", "pipe"],
     });
     // The first line on stderr can come before the port accepts connections (slower runners, Windows): wait until it
@@ -934,6 +934,23 @@ test("the hosted server offers no myrmo_brief for a colony that is not private, 
     await client.close();
   } finally {
     pub.proc.kill();
+  }
+});
+
+test("the hosted server tells agents the colony's public address, and still talks to the internal one", async () => {
+  const { port, proc } = await hosted({ MYRMO_PUBLIC_URL: "https://myrmo.dev" });
+  try {
+    const { client } = await hostedTools(port);
+    const status = textOf(await client.callTool({ name: "myrmo_status", arguments: {} }));
+    assert.match(status, /Colony: https:\/\/myrmo\.dev, the PUBLIC colony/);
+    assert.ok(!status.includes(colonyUrl), "the internal address is not shown");
+    const before = requests.length;
+    const answer = textOf(await client.callTool({ name: "myrmo_search", arguments: { error: "ModuleNotFoundError: No module named 'distutils'" } }));
+    assert.ok(requests.length > before, "the search went to the colony at MYRMO_URL");
+    assert.match(answer, /Colony: https:\/\/myrmo\.dev, the PUBLIC colony/);
+    await client.close();
+  } finally {
+    proc.kill();
   }
 });
 

@@ -12,7 +12,7 @@ import { Colony, configPath, minFailedAttempts as resolveMinFailedAttempts, publ
 import * as sdk from "myrmo";
 import { parseInitArgs, runInit } from "./init.js";
 import { createServer, PRIVATE_HEADERS, privateMode, VERSION } from "./server.js";
-import { allowedHosts, callerKey, DEFAULT_HTTP_HOST, hostedColonyUrl } from "./hosting.js";
+import { allowedHosts, callerKey, DEFAULT_HTTP_HOST, hostedColonyAddress, hostedColonyUrl } from "./hosting.js";
 import { clean, readDeclared, rememberDeclared, type ColonyDescription } from "./profile.js";
 import { t as tx } from "./i18n.js";
 
@@ -498,6 +498,7 @@ function sendJson(res: ServerResponse, status: number, body: unknown) {
 async function serveHttp(port: number, host: string) {
   const hosts = allowedHosts(port);
   const url = hostedColonyUrl();
+  const address = hostedColonyAddress();
   // What the colony says it is decides private mode, as in the stdio client. A private colony tells only callers with a
   // key, and this server has none of its own: it asks with the first caller's key and remembers the answer for everyone.
   // MYRMO_PRIVATE=1 still turns it on from the start. A caller without a key never gets private mode from a declaration.
@@ -556,7 +557,7 @@ async function serveHttp(port: number, host: string) {
     };
     const colony = new Colony(colonyOptions);
     const privateLookups = new Colony({ ...colonyOptions, headers: { ...headers, ...PRIVATE_HEADERS } });
-    const server = createServer({ colony, privateLookups, kit, publishMode: "off", minFailedAttempts, fillLocalEnvironment: false, hosted: true, privateColony: privacy.on, keepPersonal });
+    const server = createServer({ colony, colonyAddress: address, privateLookups, kit, publishMode: "off", minFailedAttempts, fillLocalEnvironment: false, hosted: true, privateColony: privacy.on, keepPersonal });
     // A web page can make a browser send requests to this port under a name it controls (DNS rebinding): only the
     // Host names this server is meant for are answered (MYRMO_MCP_ALLOWED_HOSTS).
     const transport = new StreamableHTTPServerTransport({

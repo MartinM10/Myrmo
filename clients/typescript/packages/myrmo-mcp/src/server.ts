@@ -15,6 +15,11 @@ export const VERSION = "0.42.2"; // x-release-please-version
 export interface ServerOptions {
   colony: Colony;
   /**
+   * The colony's address as people know it, for what agents are told: by default the one `colony` talks to. The hosted
+   * server reaches its colony at an internal address (MYRMO_PUBLIC_URL, see `hostedColonyAddress`).
+   */
+  colonyAddress?: string;
+  /**
    * The same colony as the same caller, with X-Myrmo-Private on every request: it keeps no trace of a lookup made through
    * it (`private: true`, set by Myrmo's hooks in a session the person made private). See `PRIVATE_HEADERS`.
    */
@@ -515,8 +520,9 @@ export function createServer(opts: ServerOptions): McpServer {
       }),
     },
   );
-  const privateUrl = opts.privateColony ? opts.colony.url : undefined;
-  const where = () => destinationLine(opts.colony.url, opts.privateColony === true, opts.identity);
+  const address = opts.colonyAddress ?? opts.colony.url;
+  const privateUrl = opts.privateColony ? address : undefined;
+  const where = () => destinationLine(address, opts.privateColony === true, opts.identity);
   // The update line goes into the first answer of the session only, so the agent passes it on once.
   let toldUpdate = false;
   const withUpdate = (answer: string) => {

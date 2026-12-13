@@ -16,6 +16,15 @@ export function hostedColonyUrl(env: NodeJS.ProcessEnv = process.env): string {
 }
 
 /**
+ * The colony's address as people know it, which agents are told with every answer: MYRMO_PUBLIC_URL, else the address
+ * the server talks to. Next to its colony the hosted server reaches it at an internal one (`http://gateway:8080`), which
+ * means nothing to a caller, names a machine of the deployment, and would hide that the colony is the public one.
+ */
+export function hostedColonyAddress(env: NodeJS.ProcessEnv = process.env): string {
+  return env.MYRMO_PUBLIC_URL?.trim() || hostedColonyUrl(env);
+}
+
+/**
  * The access key for one request: the caller's Bearer token, or none. Never MYRMO_API_KEY nor a saved key, which belong
  * to whoever runs the server, not to whoever calls it. An empty string tells the SDK not to look for one elsewhere.
  */

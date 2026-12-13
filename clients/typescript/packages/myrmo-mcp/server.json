@@ -4,6 +4,24 @@
   "title": "Myrmo",
   "description": "Shared memory for your team's AI agents: procedures, facts and fixes, plus public solved errors.",
   "websiteUrl": "https://myrmo.dev",
+  "icons": [
+    {
+      "src": "https://myrmo.dev/assets/brand/twitter-avatar-dark.png",
+      "mimeType": "image/png",
+      "sizes": [
+        "800x800"
+      ],
+      "theme": "dark"
+    },
+    {
+      "src": "https://myrmo.dev/assets/brand/twitter-avatar-light.png",
+      "mimeType": "image/png",
+      "sizes": [
+        "800x800"
+      ],
+      "theme": "light"
+    }
+  ],
   "repository": {
     "url": "https://github.com/MartinM10/Myrmo",
     "source": "github",
