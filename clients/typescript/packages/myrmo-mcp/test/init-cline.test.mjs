@@ -191,11 +191,11 @@ test("Cline is a client init knows, and its MCP file is the one the current Clin
   assert.equal(t.marker, join(m.home, ".cline"));
   // Cline resolves the file itself, so init has to follow the same rules: an explicit path wins, and so does another data dir.
   assert.equal(clineMcpFile(m.home, { CLINE_MCP_SETTINGS_PATH: " /tmp/custom.json " }), "/tmp/custom.json");
-  assert.equal(clineMcpFile(m.home, { CLINE_DATA_DIR: "/srv/cline" }), "/srv/cline/settings/cline_mcp_settings.json");
+  assert.equal(clineMcpFile(m.home, { CLINE_DATA_DIR: "/srv/cline" }), join("/srv/cline", "settings", "cline_mcp_settings.json"));
   assert.equal(clineMcpFile(m.home, { CLINE_DATA_DIR: "/srv/cline", CLINE_MCP_SETTINGS_PATH: "/tmp/custom.json" }), "/tmp/custom.json");
   // CLINE_DIR moves the whole ~/.cline folder (Cline's resolveDataDirFromEnv), and CLINE_DATA_DIR still wins over it.
-  assert.equal(clineMcpFile(m.home, { CLINE_DIR: "/opt/cline" }), "/opt/cline/data/settings/cline_mcp_settings.json");
-  assert.equal(clineMcpFile(m.home, { CLINE_DIR: "/opt/cline", CLINE_DATA_DIR: "/srv/cline" }), "/srv/cline/settings/cline_mcp_settings.json");
+  assert.equal(clineMcpFile(m.home, { CLINE_DIR: "/opt/cline" }), join("/opt/cline", "data", "settings", "cline_mcp_settings.json"));
+  assert.equal(clineMcpFile(m.home, { CLINE_DIR: "/opt/cline", CLINE_DATA_DIR: "/srv/cline" }), join("/srv/cline", "settings", "cline_mcp_settings.json"));
 });
 
 test("init adds the myrmo server to Cline's MCP settings, keeps what is there, and twice changes nothing", () => {

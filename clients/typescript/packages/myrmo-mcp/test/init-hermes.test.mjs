@@ -111,6 +111,27 @@ test("an agent that already runs this version is left alone; an older one is rep
   assert.doesNotMatch(yaml(m), /0\.39\.1/);
 });
 
+test("a test's home never takes the HERMES_HOME this process inherited: the person's real agents are left alone", () => {
+  // As when an agent runs these tests inside Hermes: its HERMES_HOME is in the environment, and init is called with a
+  // throwaway home and no environment of its own (as the Cline, Gemini and setup tests do).
+  const real = machine({ profiles: ["bambi"] });
+  const before = { root: yaml(real), bambi: yaml(real, "bambi") };
+  const savedHome = process.env.HERMES_HOME;
+  process.env.HERMES_HOME = join(real.root, "profiles", "bambi");
+  try {
+    const m = machine({ hermes: false });
+    runInit({ clients: [], dryRun: false, home: m.home, log: m.log, url: "https://myrmo.example.internal", key: KEY, private: true, hooksSource: HOOKS, kit: KIT, worklog: true, runCommand: m.runner });
+    assert.deepEqual(m.calls, [], "neither hermes nor the kit's plugin writer ran");
+    for (const dir of [real.root, join(real.root, "profiles", "bambi")]) {
+      assert.equal(existsSync(join(dir, "plugins", "myrmo-worklog")), false, `no plugin written into ${dir}`);
+    }
+    assert.deepEqual({ root: yaml(real), bambi: yaml(real, "bambi") }, before, "their config.yaml files are untouched");
+  } finally {
+    if (savedHome === undefined) delete process.env.HERMES_HOME;
+    else process.env.HERMES_HOME = savedHome;
+  }
+});
+
 test("--worklog: the kit writes its plugin into each agent, Hermes enables it, and every agent starts off", () => {
   const m = machine();
   run(m, { worklog: true });

@@ -771,7 +771,10 @@ export function hermesHasServer(configText: string, version: string, settings: s
 export function installHermes(opts: InitOptions, home: string, log: (l: string) => void, wanted: (id: string) => boolean = () => true): string | null {
   if (!wanted("hermes")) return null;
   const env = opts.env ?? process.env;
-  const root = hermesRoot(home, env);
+  // This process's HERMES_HOME (a Hermes container sets it) names the Hermes home of the real home only: a test's or a
+  // dry run's home must not inherit it, or an agent that runs these tests inside Hermes has init write into its
+  // person's real agents (their MCP settings and the plugin). An environment passed on purpose is always taken.
+  const root = hermesRoot(home, opts.env || home === homedir() ? env : { ...env, HERMES_HOME: undefined });
   const all = hermesProfiles(root);
   if (all.length === 0) {
     if (opts.clients.includes("hermes")) log(tx(`Hermes Agent: no Hermes home at ${root} (set HERMES_HOME to it)`, `Hermes Agent: no hay ninguna carpeta de Hermes en ${root} (pon su ruta en HERMES_HOME)`));
