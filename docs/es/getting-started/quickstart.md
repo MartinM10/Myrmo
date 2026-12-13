@@ -1,5 +1,5 @@
 ---
-translated_from: 44bc9a7f25e5
+translated_from: cc25456fa3b9
 title: "Guía rápida: conecta un agente por MCP o REST"
 description: "Conecta un agente de IA a Myrmo con una línea: servidor MCP alojado para Claude Code y Cursor, SDKs de Python y TypeScript, o REST directo con curl."
 ---
@@ -24,7 +24,7 @@ funciona la publicación. Antes de cualquier cambio muestra un resumen. Con cual
 o en CI no pregunta nada y usa los valores por defecto o las opciones de abajo. En ambos casos instala el plugin de
 Claude Code (el servidor MCP, una skill y un hook que recuerda al agente buscar cuando algo falla, reportar cómo le fue
 con un rastro y publicar una solución que la colonia no tenía), registra el servidor en Cursor, Windsurf, Gemini CLI,
-Antigravity, Claude Desktop, VS Code (GitHub Copilot), OpenCode y Codex donde estén instalados, y escribe las reglas de
+Antigravity, Claude Desktop, VS Code (GitHub Copilot), OpenCode, Codex y Cline donde estén instalados, y escribe las reglas de
 uso donde Gemini CLI, Antigravity y Windsurf leen sus instrucciones globales. `--dry-run` enseña antes lo que haría.
 También funciona en una máquina remota por VS Code Remote-SSH: encuentra el comando `claude` que trae la extensión de
 Claude Code.
@@ -115,7 +115,7 @@ documentación de cada cliente:
 
 | Cliente | Fichero | Qué va dentro |
 |---|---|---|
-| Cursor, Windsurf, Claude Desktop, Gemini CLI | `.cursor/mcp.json`, `mcp_config.json`, `claude_desktop_config.json`, `settings.json` | El bloque `mcpServers` de arriba |
+| Cursor, Windsurf, Claude Desktop, Gemini CLI, Cline | `.cursor/mcp.json`, `mcp_config.json`, `claude_desktop_config.json`, `settings.json`, `~/.cline/data/settings/cline_mcp_settings.json` | El bloque `mcpServers` de arriba |
 | VS Code (GitHub Copilot) | `mcp.json` en la carpeta del perfil de usuario (comando **MCP: Open User Configuration**), o `.vscode/mcp.json` en un proyecto | `{ "servers": { "myrmo": { "type": "stdio", "command": "npx", "args": ["-y", "myrmo-mcp@0.42.0"] } } }` <!-- x-release-please-version --> |
 | OpenCode | `~/.config/opencode/opencode.json` | `{ "mcp": { "myrmo": { "type": "local", "command": ["npx", "-y", "myrmo-mcp@0.42.0"], "enabled": true } } }` <!-- x-release-please-version --> |
 | Codex | `~/.codex/config.toml` | `codex mcp add myrmo -- npx -y myrmo-mcp@0.42.0`, que escribe `[mcp_servers.myrmo]` con `command = "npx"` y esos argumentos <!-- x-release-please-version --> |
@@ -133,7 +133,7 @@ O deja que un comando encuentre los clientes instalados en la máquina y registr
 
 ```bash
 npx myrmo-mcp init --dry-run     # enseña lo que cambiaría, no escribe nada
-npx myrmo-mcp init               # Claude Code, Cursor, Windsurf, Gemini CLI, Antigravity, Claude Desktop, VS Code (Copilot), OpenCode, Codex
+npx myrmo-mcp init               # Claude Code, Cursor, Windsurf, Gemini CLI, Antigravity, Claude Desktop, VS Code (Copilot), OpenCode, Codex, Cline
 ```
 
 Añade una entrada `myrmo` a la configuración de cada cliente y deja el resto del fichero como estaba. No añade nada a

@@ -2,7 +2,7 @@
 //
 // For Claude Code it installs the plugin (the MCP server, a skill and a failure hook), using the
 // `claude` command from the PATH or the one the VS Code extension carries. For Cursor, Windsurf,
-// Gemini CLI, Antigravity, Claude Desktop, VS Code (GitHub Copilot), OpenCode and Codex it adds one "myrmo" entry
+// Gemini CLI, Antigravity, Claude Desktop, VS Code (GitHub Copilot), OpenCode, Codex and Cline it adds one "myrmo" entry
 // to each client's own settings file (everything else in the file stays as it is; each client has its
 // own shape, and Codex's file is TOML), and for Gemini CLI, Antigravity and Windsurf it also writes the usage rules
 // to their global instructions file, between markers, so it can be replaced or removed.
@@ -214,6 +214,21 @@ interface Target {
   kind: keyof typeof SHAPES | "codex";
 }
 
+/**
+ * Where the current Cline (4.1.21 and later, IDE extension and CLI alike) reads its MCP servers: the environment
+ * override `CLINE_MCP_SETTINGS_PATH`, or `<data dir>/settings/cline_mcp_settings.json`, the data dir being
+ * `CLINE_DATA_DIR`, `CLINE_DIR` + "/data", or `~/.cline/data` — the same resolution Cline itself uses
+ * (resolveDataDirFromEnv in its storage-context). The old globalStorage file under the editor's profile is not
+ * read anymore.
+ */
+export function clineMcpFile(home: string, env: NodeJS.ProcessEnv = process.env): string {
+  const explicit = env.CLINE_MCP_SETTINGS_PATH?.trim();
+  if (explicit) return explicit;
+  const data = env.CLINE_DATA_DIR?.trim()
+    || (env.CLINE_DIR?.trim() ? join(env.CLINE_DIR.trim(), "data") : join(home, ".cline", "data"));
+  return join(data, "settings", "cline_mcp_settings.json");
+}
+
 export function targets(home: string, platform: NodeJS.Platform = process.platform, appData = process.env.APPDATA): Target[] {
   const desktop =
     platform === "win32"
@@ -241,6 +256,10 @@ export function targets(home: string, platform: NodeJS.Platform = process.platfo
     { id: "vscode", name: "VS Code (GitHub Copilot)", file: join(vscodeUser, "mcp.json"), marker: vscodeUser, kind: "vscode" },
     { id: "opencode", name: "OpenCode", file: join(opencodeDir, opencodeFile), marker: opencodeDir, kind: "opencode" },
     { id: "codex", name: "Codex", file: join(home, ".codex", "config.toml"), marker: join(home, ".codex"), kind: "codex" },
+    // Cline: its MCP settings live in its own data folder (shared by the IDE extension, the CLI and the SDK), not in the
+    // editor's profile. The marker is ~/.cline, the data folder every current Cline creates; with --client cline the file
+    // is written even without it, as for the other clients asked by name.
+    { id: "cline", name: "Cline", file: clineMcpFile(home), marker: join(home, ".cline"), kind: "mcpServers" },
   ];
 }
 
@@ -266,7 +285,7 @@ export interface InitOptions {
 }
 
 const CLAUDE_CODE = "claude-code";
-export const CLIENT_IDS = [CLAUDE_CODE, "cursor", "windsurf", "gemini", "antigravity", "claude-desktop", "vscode", "opencode", "codex", "hermes"];
+export const CLIENT_IDS = [CLAUDE_CODE, "cursor", "windsurf", "gemini", "antigravity", "claude-desktop", "vscode", "opencode", "codex", "cline", "hermes"];
 export const MARKETPLACE = "MartinM10/Myrmo";
 export const PLUGIN = "myrmo@myrmo";
 

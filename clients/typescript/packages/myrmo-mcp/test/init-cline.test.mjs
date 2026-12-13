@@ -6,7 +6,7 @@ import assert from "node:assert/strict";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { CLINE_HOOK_EVENTS, HOOK_SCRIPTS, clineInstalled, clineWrapper, parseInitArgs, runInit } from "../dist/init.js";
+import { CLIENT_IDS, CLINE_HOOK_EVENTS, HOOK_SCRIPTS, clineInstalled, clineMcpFile, clineWrapper, parseInitArgs, runInit, serverEntry, targets } from "../dist/init.js";
 import { HOOKS, KIT_COPY, fakeKit } from "./fake-kit.mjs";
 
 const KEY = `myk_${"d".repeat(64)}`;
@@ -178,4 +178,46 @@ test("Claude Code is left alone with a work log hook of its own, with a broken s
   withClaude(plain, "{}");
   run(plain);
   assert.equal(readFileSync(join(plain.home, ".claude", "settings.json"), "utf8"), "{}");
+});
+
+// The MCP server entry: `init` also configures Cline, whose settings live in its own data folder (~/.cline/data),
+// not in the editor's profile; the current Cline (4.1.21+) does not read the old globalStorage file at all.
+test("Cline is a client init knows, and its MCP file is the one the current Cline reads", () => {
+  assert.ok(CLIENT_IDS.includes("cline"));
+  assert.equal(parseInitArgs(["--client", "cline"]).clients.includes("cline"), true);
+  const m = machine();
+  const t = targets(m.home).find((x) => x.id === "cline");
+  assert.equal(t.file, join(m.home, ".cline", "data", "settings", "cline_mcp_settings.json"));
+  assert.equal(t.marker, join(m.home, ".cline"));
+  // Cline resolves the file itself, so init has to follow the same rules: an explicit path wins, and so does another data dir.
+  assert.equal(clineMcpFile(m.home, { CLINE_MCP_SETTINGS_PATH: " /tmp/custom.json " }), "/tmp/custom.json");
+  assert.equal(clineMcpFile(m.home, { CLINE_DATA_DIR: "/srv/cline" }), "/srv/cline/settings/cline_mcp_settings.json");
+  assert.equal(clineMcpFile(m.home, { CLINE_DATA_DIR: "/srv/cline", CLINE_MCP_SETTINGS_PATH: "/tmp/custom.json" }), "/tmp/custom.json");
+  // CLINE_DIR moves the whole ~/.cline folder (Cline's resolveDataDirFromEnv), and CLINE_DATA_DIR still wins over it.
+  assert.equal(clineMcpFile(m.home, { CLINE_DIR: "/opt/cline" }), "/opt/cline/data/settings/cline_mcp_settings.json");
+  assert.equal(clineMcpFile(m.home, { CLINE_DIR: "/opt/cline", CLINE_DATA_DIR: "/srv/cline" }), "/srv/cline/settings/cline_mcp_settings.json");
+});
+
+test("init adds the myrmo server to Cline's MCP settings, keeps what is there, and twice changes nothing", () => {
+  const m = machine();
+  const file = join(m.home, ".cline", "data", "settings", "cline_mcp_settings.json");
+  mkdirSync(join(m.home, ".cline", "data", "settings"), { recursive: true });
+  writeFileSync(file, JSON.stringify({ mcpServers: { other: { command: "k", args: [] } }, autoApprove: ["x"] }));
+  const res = run(m, { clients: ["cline"] });
+  assert.ok(res.configured.includes("Cline"), m.out.join("\n"));
+  const doc = JSON.parse(readFileSync(file, "utf8"));
+  assert.deepEqual(doc.mcpServers.other, { command: "k", args: [] }, "the rest of the file stays");
+  assert.deepEqual(doc.mcpServers.myrmo, serverEntry(process.platform));
+  assert.deepEqual(doc.autoApprove, ["x"]);
+  run(m, { clients: ["cline"] });
+  assert.match(m.out.join("\n"), /Cline: already set up/);
+});
+
+test("a machine without Cline is left alone unless --client cline asks for it", () => {
+  const m = machine({ cline: false });
+  run(m);
+  assert.equal(existsSync(join(m.home, ".cline")), false, "auto-detection does not create Cline's folders");
+  const res = run(m, { clients: ["cline"] });
+  assert.ok(res.configured.includes("Cline"));
+  assert.equal(existsSync(join(m.home, ".cline", "data", "settings", "cline_mcp_settings.json")), true);
 });
