@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.42.4](https://github.com/MartinM10/Myrmo/compare/mcp-v0.42.3...mcp-v0.42.4) (2026-12-13)
+
+
+### Bug fixes
+
+* **mcp:** the local check enforces anyOf, oneOf and allOf; nginx 1.31; Dependabot keeps the SDK's ranges ([#85](https://github.com/MartinM10/Myrmo/issues/85)) ([163ab78](https://github.com/MartinM10/Myrmo/commit/163ab78ebfd3d9abb57ebc11a5540c966278f62f))
+
 ## [0.42.3](https://github.com/MartinM10/Myrmo/compare/mcp-v0.42.2...mcp-v0.42.3) (2026-12-13)
 
 
