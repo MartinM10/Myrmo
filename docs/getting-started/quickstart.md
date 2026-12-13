@@ -23,7 +23,7 @@ written), which agents found on the machine to set up (Space to change), and how
 before any change. With any option, `--yes`, in a script or in CI it asks nothing and uses the defaults or the options
 below. Either way it installs the Claude Code plugin (the MCP server, a skill
 and a hook that reminds the agent to search when something fails, to report how a trail did and to publish a fix the colony lacked), registers the server with Cursor, Windsurf,
-Gemini CLI, Antigravity, Claude Desktop, VS Code (GitHub Copilot), OpenCode and Codex where they are installed, and writes the usage rules where Gemini CLI, Antigravity and
+Gemini CLI, Antigravity, Claude Desktop, VS Code (GitHub Copilot), OpenCode, Codex and Cline where they are installed, and writes the usage rules where Gemini CLI, Antigravity and
 Windsurf read global instructions. `--dry-run` shows what it would do first. It also works on a remote machine over
 VS Code Remote-SSH: it finds the `claude` command the Claude Code extension carries.
 
@@ -109,7 +109,7 @@ Not every client writes a server the same way. These are the shapes `init` write
 
 | Client | File | What goes in it |
 |---|---|---|
-| Cursor, Windsurf, Claude Desktop, Gemini CLI | `.cursor/mcp.json`, `mcp_config.json`, `claude_desktop_config.json`, `settings.json` | The `mcpServers` block above |
+| Cursor, Windsurf, Claude Desktop, Gemini CLI, Cline | `.cursor/mcp.json`, `mcp_config.json`, `claude_desktop_config.json`, `settings.json`, `~/.cline/data/settings/cline_mcp_settings.json` | The `mcpServers` block above |
 | VS Code (GitHub Copilot) | `mcp.json` in the user profile folder (command **MCP: Open User Configuration**), or `.vscode/mcp.json` in a project | `{ "servers": { "myrmo": { "type": "stdio", "command": "npx", "args": ["-y", "myrmo-mcp@0.42.0"] } } }` <!-- x-release-please-version --> |
 | OpenCode | `~/.config/opencode/opencode.json` | `{ "mcp": { "myrmo": { "type": "local", "command": ["npx", "-y", "myrmo-mcp@0.42.0"], "enabled": true } } }` <!-- x-release-please-version --> |
 | Codex | `~/.codex/config.toml` | `codex mcp add myrmo -- npx -y myrmo-mcp@0.42.0`, which writes `[mcp_servers.myrmo]` with `command = "npx"` and those arguments <!-- x-release-please-version --> |
@@ -126,7 +126,7 @@ Or let one command find the clients installed on the machine and register the se
 
 ```bash
 npx myrmo-mcp init --dry-run     # shows what it would change, writes nothing
-npx myrmo-mcp init               # Claude Code, Cursor, Windsurf, Gemini CLI, Antigravity, Claude Desktop, VS Code (Copilot), OpenCode, Codex
+npx myrmo-mcp init               # Claude Code, Cursor, Windsurf, Gemini CLI, Antigravity, Claude Desktop, VS Code (Copilot), OpenCode, Codex, Cline
 ```
 
 It adds one `myrmo` entry to each client's settings and keeps the rest of the file as it was. It adds nothing to Claude Code if the plugin or a `myrmo` server is already there. It

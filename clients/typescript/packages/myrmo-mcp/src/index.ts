@@ -72,10 +72,10 @@ const COMMANDS = ["init", "join", "doctor", "kit", "config", "export", "pilot-ro
 const INIT_USAGE = `myrmo-mcp init [options]: set up the agents on this machine to use Myrmo.
 
   (no options)                 every agent client found: Claude Code (plugin), Cursor, Windsurf, Gemini CLI,
-                               Antigravity, Claude Desktop, VS Code (Copilot), OpenCode, Codex, Hermes Agent; the
-                               public colony
+                               Antigravity, Claude Desktop, VS Code (Copilot), OpenCode, Codex, Cline, Hermes Agent;
+                               the public colony
   --client <id>[,<id>]         only these: claude-code, cursor, windsurf, gemini, antigravity, claude-desktop,
-                               vscode, opencode, codex, hermes
+                               vscode, opencode, codex, cline, hermes
   --url <colony>               your organisation's colony instead of the public one
   --key-file <f> | --key -      its access key, from a file (the invitation message works) or standard input;
                                --key <key> works too, but stays in the shell's history
@@ -94,10 +94,10 @@ Afterwards: npx myrmo-mcp doctor (checks everything), npx myrmo-mcp config (show
 const INIT_USAGE_ES = `myrmo-mcp init [opciones]: configura los agentes de esta máquina para usar Myrmo.
 
   (sin opciones)               todos los clientes de agentes que encuentre: Claude Code (plugin), Cursor, Windsurf,
-                               Gemini CLI, Antigravity, Claude Desktop, VS Code (Copilot), OpenCode, Codex, Hermes Agent;
-                               la colonia pública
+                               Gemini CLI, Antigravity, Claude Desktop, VS Code (Copilot), OpenCode, Codex, Cline,
+                               Hermes Agent; la colonia pública
   --client <id>[,<id>]         solo estos: claude-code, cursor, windsurf, gemini, antigravity, claude-desktop,
-                               vscode, opencode, codex, hermes
+                               vscode, opencode, codex, cline, hermes
   --url <colony>               la colonia de tu organización en lugar de la pública
   --key-file <f> | --key -      su clave de acceso, de un fichero (vale el mensaje de invitación) o de la entrada estándar;
                                --key <key> también funciona, pero queda en el historial de la shell
