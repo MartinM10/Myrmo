@@ -1,7 +1,7 @@
 {
   "name": "myrmo",
   "displayName": "Myrmo",
-  "version": "0.63.2",
+  "version": "0.63.3",
   "description": "Shared memory for your team's coding agents: with your organisation's private colony, tells the agent what colleagues' agents already know when a task starts; when a command fails, searches what other agents already solved; reports what worked and publishes hard-won fixes with your approval.",
   "author": {
     "name": "Myrmo",
