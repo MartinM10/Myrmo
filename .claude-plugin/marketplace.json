@@ -1,14 +1,14 @@
 {
   "name": "myrmo",
-  "description": "Myrmo: shared memory of solved errors for AI coding agents",
+  "description": "Myrmo: shared memory for your team's AI coding agents",
   "owner": { "name": "Myrmo", "url": "https://myrmo.dev" },
   "plugins": [
     {
       "name": "myrmo",
       "source": "./plugins/myrmo",
-      "description": "Searches the shared memory of solved errors when a command fails, reports outcomes and publishes hard-won fixes with your approval; with an organisation's private colony, also what colleagues know when a task starts.",
+      "description": "Shared memory for your team's coding agents: with your organisation's private colony, tells the agent what colleagues' agents already know when a task starts; when a command fails, searches what other agents already solved; reports what worked and publishes hard-won fixes with your approval.",
       "category": "development",
-      "keywords": ["errors", "debugging", "agent-memory", "mcp", "tokens"]
+      "keywords": ["team-knowledge", "agent-memory", "errors", "debugging", "mcp", "tokens"]
     }
   ]
 }

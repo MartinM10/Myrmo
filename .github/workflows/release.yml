@@ -126,6 +126,39 @@ jobs:
             npm publish "$package" --access public --provenance
           done
 
+  # The official MCP Registry (registry.modelcontextprotocol.io) lists myrmo-mcp from server.json, which release-please
+  # keeps at the package's version. It runs after npm: the registry checks that the npm package of that version exists
+  # and names io.github.MartinM10/myrmo in its mcpName. GitHub OIDC proves the namespace, so there is no token to keep.
+  # mcp-publisher is the registry's own tool, pinned to a release and checked against that release's checksums.
+  mcp-registry:
+    name: MCP Registry
+    needs: [release-please, npm]
+    if: needs.release-please.outputs.mcp == 'true' || (github.event_name == 'workflow_dispatch' && startsWith(inputs.npm_tag, 'mcp-v'))
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event_name == 'workflow_dispatch' && inputs.npm_tag != '' && inputs.npm_tag || needs.release-please.outputs.release_sha || github.sha }}
+          persist-credentials: false
+      - name: Install mcp-publisher
+        working-directory: ${{ runner.temp }}
+        env:
+          VERSION: 1.8.27
+        run: |
+          base="https://github.com/modelcontextprotocol/registry/releases/download/v$VERSION"
+          curl -fsSLO "$base/mcp-publisher_linux_amd64.tar.gz"
+          curl -fsSLO "$base/registry_${VERSION}_checksums.txt"
+          grep ' mcp-publisher_linux_amd64.tar.gz$' "registry_${VERSION}_checksums.txt" | sha256sum -c -
+          tar xzf mcp-publisher_linux_amd64.tar.gz mcp-publisher
+      - name: Publish server.json
+        working-directory: clients/typescript/packages/myrmo-mcp
+        run: |
+          "$RUNNER_TEMP/mcp-publisher" login github-oidc
+          "$RUNNER_TEMP/mcp-publisher" publish
+
   pypi-build:
     name: PyPI package (build)
     needs: release-please

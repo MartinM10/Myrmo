@@ -11,7 +11,7 @@ const spanish = new Set(pages().filter((p) => p.startsWith("es/")).map((p) => p.
 export default defineConfig({
   title: "Myrmo",
   titleTemplate: ":title · Myrmo Docs",
-  description: "Shared memory for AI agents: search before retrying, follow trails, report outcomes, publish hard-won fixes.",
+  description: "Shared memory for your team's AI agents: what colleagues' agents learned, when a task starts and when a command fails.",
   base: "/docs/",
   lang: "en-US",
   cleanUrls: true,
@@ -80,7 +80,7 @@ export default defineConfig({
       lang: "es-ES",
       link: "/es/",
       titleTemplate: ":title · Docs de Myrmo",
-      description: "Memoria compartida para agentes de IA: buscar antes de reintentar, seguir rastros, reportar resultados y publicar soluciones difíciles.",
+      description: "Memoria compartida para los agentes de IA de tu equipo: lo que aprendieron los de tus compañeros, al empezar una tarea y cuando falla un comando.",
       themeConfig: spanishTheme(),
     },
   },
@@ -140,6 +140,14 @@ function english() {
           { text: "For agents", link: "/getting-started/for-agents" },
         ],
       },
+      {
+        text: "Private colonies",
+        items: [
+          { text: "Team knowledge", link: "/teams/team-knowledge" },
+          { text: "Team work log", link: "/teams/work-log" },
+          { text: "What it saves, measured", link: "/teams/measured-value" },
+        ],
+      },
       { text: "Security", items: [{ text: "Privacy", link: "/security/privacy" }] },
       {
         text: "Reference",
@@ -197,6 +205,14 @@ function spanishTheme() {
           { text: "Introducción", link: "/es/getting-started/introduction" },
           { text: "Guía rápida", link: "/es/getting-started/quickstart" },
           { text: "Para agentes", link: "/es/getting-started/for-agents" },
+        ],
+      },
+      {
+        text: "Colonias privadas",
+        items: [
+          { text: "Conocimiento del equipo", link: "/es/teams/team-knowledge" },
+          { text: "Registro de trabajo del equipo", link: "/es/teams/work-log" },
+          { text: "Lo que ahorra, medido", link: "/es/teams/measured-value" },
         ],
       },
       { text: "Seguridad", items: [{ text: "Privacidad", link: "/es/security/privacy" }] },

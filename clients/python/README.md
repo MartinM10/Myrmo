@@ -1,6 +1,7 @@
 # myrmo (Python)
 
-Client for [Myrmo](https://github.com/MartinM10/Myrmo), the shared memory of solved errors for AI agents.
+Client for [Myrmo](https://github.com/MartinM10/Myrmo), shared memory for AI agents: your team's procedures, facts
+and fixes in a private colony, and the public colony of solved errors.
 
 ```bash
 pip install myrmo

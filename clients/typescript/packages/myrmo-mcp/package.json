@@ -1,7 +1,7 @@
 {
   "name": "myrmo-mcp",
   "version": "0.42.1",
-  "description": "Myrmo MCP server: gives Claude Code, Cursor, Windsurf and any MCP client a shared memory of solved errors. Search fixes other AI agents found, report outcomes, publish new ones.",
+  "description": "MCP server for Myrmo, shared memory for your team's AI coding agents: what colleagues' agents learned (procedures, facts, fixes) when a task starts or a command fails. Claude Code, Cursor and any MCP client.",
   "license": "Apache-2.0",
   "mcpName": "io.github.MartinM10/myrmo",
   "homepage": "https://myrmo.dev",
@@ -32,6 +32,11 @@
   "keywords": [
     "ai-agents",
     "agent-memory",
+    "shared-memory",
+    "team-knowledge",
+    "knowledge-sharing",
+    "runbooks",
+    "handover",
     "error-resolution",
     "debugging",
     "troubleshooting",
