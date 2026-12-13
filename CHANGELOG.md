@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.63.1](https://github.com/MartinM10/Myrmo/compare/platform-v0.63.0...platform-v0.63.1) (2026-12-13)
+
+
+### Bug fixes
+
+* **hooks:** Antigravity looks a request up once, and steering messages are no task ([#74](https://github.com/MartinM10/Myrmo/issues/74)) ([0e6e2bf](https://github.com/MartinM10/Myrmo/commit/0e6e2bfcc5ed64a22a95b5ee358ee4ab79a4c35f))
+* **init:** Cline gets the myrmo server in its MCP settings, not just the hooks ([#75](https://github.com/MartinM10/Myrmo/issues/75)) ([ce87369](https://github.com/MartinM10/Myrmo/commit/ce8736975c02b782b82fdd1844447c67906039d3))
+
 ## [0.63.0](https://github.com/MartinM10/Myrmo/compare/platform-v0.62.0...platform-v0.63.0) (2026-12-10)
 
 

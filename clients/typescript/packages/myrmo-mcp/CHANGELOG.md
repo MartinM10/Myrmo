@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.42.1](https://github.com/MartinM10/Myrmo/compare/mcp-v0.42.0...mcp-v0.42.1) (2026-12-13)
+
+
+### Bug fixes
+
+* **init:** Cline gets the myrmo server in its MCP settings, not just the hooks ([#75](https://github.com/MartinM10/Myrmo/issues/75)) ([ce87369](https://github.com/MartinM10/Myrmo/commit/ce8736975c02b782b82fdd1844447c67906039d3))
+* **mcp:** init leaves the person's real Hermes agents alone when a test's home inherits HERMES_HOME ([#77](https://github.com/MartinM10/Myrmo/issues/77)) ([99217d9](https://github.com/MartinM10/Myrmo/commit/99217d9965525f92e335da25cc38ffdfc1e28790))
+
 ## [0.42.0](https://github.com/MartinM10/Myrmo/compare/mcp-v0.41.0...mcp-v0.42.0) (2026-12-10)
 
 
