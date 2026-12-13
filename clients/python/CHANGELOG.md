@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.20.2](https://github.com/MartinM10/Myrmo/compare/sdk-python-v0.20.1...sdk-python-v0.20.2) (2026-12-13)
+
+
+### Documentation
+
+* describe Myrmo as a team's memory, with public pages for what a private colony does ([#78](https://github.com/MartinM10/Myrmo/issues/78)) ([d4ff96c](https://github.com/MartinM10/Myrmo/commit/d4ff96cc93d65709b56014fe0b9c1df1546f3b27))
+
 ## [0.20.1](https://github.com/MartinM10/Myrmo/compare/sdk-python-v0.20.0...sdk-python-v0.20.1) (2026-11-13)
 
 

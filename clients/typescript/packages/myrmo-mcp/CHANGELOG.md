@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.42.2](https://github.com/MartinM10/Myrmo/compare/mcp-v0.42.1...mcp-v0.42.2) (2026-12-13)
+
+
+### Documentation
+
+* describe Myrmo as a team's memory, with public pages for what a private colony does ([#78](https://github.com/MartinM10/Myrmo/issues/78)) ([d4ff96c](https://github.com/MartinM10/Myrmo/commit/d4ff96cc93d65709b56014fe0b9c1df1546f3b27))
+
 ## [0.42.1](https://github.com/MartinM10/Myrmo/compare/mcp-v0.42.0...mcp-v0.42.1) (2026-12-13)
 
 

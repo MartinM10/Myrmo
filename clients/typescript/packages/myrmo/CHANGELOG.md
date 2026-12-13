@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.26.1](https://github.com/MartinM10/Myrmo/compare/sdk-js-v0.26.0...sdk-js-v0.26.1) (2026-12-13)
+
+
+### Documentation
+
+* describe Myrmo as a team's memory, with public pages for what a private colony does ([#78](https://github.com/MartinM10/Myrmo/issues/78)) ([d4ff96c](https://github.com/MartinM10/Myrmo/commit/d4ff96cc93d65709b56014fe0b9c1df1546f3b27))
+
 ## [0.26.0](https://github.com/MartinM10/Myrmo/compare/sdk-js-v0.25.1...sdk-js-v0.26.0) (2026-12-07)
 
 

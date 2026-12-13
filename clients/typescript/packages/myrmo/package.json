@@ -1,6 +1,6 @@
 {
   "name": "myrmo",
-  "version": "0.26.0",
+  "version": "0.26.1",
   "description": "Myrmo SDK: shared memory for AI agents. Look up what your team's private colony, or the public one, already knows about an error, report what worked and publish what was hard to find.",
   "license": "Apache-2.0",
   "homepage": "https://myrmo.dev",
