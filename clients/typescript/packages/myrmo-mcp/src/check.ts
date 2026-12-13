@@ -91,6 +91,21 @@ function check(root: Schema, raw: Schema, value: unknown, path: string, out: Iss
     const branch = validates(root, s.if as Schema, value, path) ? s.then : s.else;
     if (branch && typeof branch === "object") check(root, branch as Schema, value, path, out);
   }
+  // The combinators, so a schema that grows anyOf/oneOf/allOf is still checked here rather than silently passed to
+  // the colony (which would then refuse a trail the user already approved). Branches are tested with validates(),
+  // which does not touch `out`; allOf accumulates every branch's issues.
+  if (Array.isArray(s.allOf)) {
+    for (const sub of s.allOf as Schema[]) if (sub && typeof sub === "object") check(root, sub, value, path, out);
+  }
+  if (Array.isArray(s.anyOf)) {
+    const subs = (s.anyOf as Schema[]).filter((sub) => sub && typeof sub === "object");
+    if (subs.length && !subs.some((sub) => validates(root, sub, value, path))) out.push({ path, message: "does not match any of the allowed forms" });
+  }
+  if (Array.isArray(s.oneOf)) {
+    const subs = (s.oneOf as Schema[]).filter((sub) => sub && typeof sub === "object");
+    const passing = subs.filter((sub) => validates(root, sub, value, path)).length;
+    if (subs.length && passing !== 1) out.push({ path, message: passing === 0 ? "does not match any of the allowed forms" : "matches more than one of the allowed forms" });
+  }
 }
 
 function validates(root: Schema, schema: Schema, value: unknown, path: string): boolean {

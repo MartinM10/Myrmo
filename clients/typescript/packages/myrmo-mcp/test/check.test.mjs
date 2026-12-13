@@ -50,6 +50,26 @@ test("without a schema the check says it could not check, rather than that the t
   assert.equal(checkTrail(example, null), null);
 });
 
+test("the local check enforces anyOf, oneOf and allOf", () => {
+  const schema = {
+    type: "object",
+    properties: {
+      a: { anyOf: [{ type: "string" }, { type: "integer" }] },
+      b: { oneOf: [{ type: "string" }, {}] },
+      c: { allOf: [{ type: "string" }, { minLength: 3 }] },
+    },
+  };
+  const paths = (v) => checkTrail(v, schema).map((i) => i.path);
+  assert.ok(paths({ a: true }).includes("/a"), "anyOf: a value matching no branch is refused");
+  assert.ok(!paths({ a: "s" }).includes("/a"), "anyOf: a string passes");
+  assert.ok(!paths({ a: 5 }).includes("/a"), "anyOf: an integer passes");
+  assert.ok(paths({ b: "s" }).includes("/b"), "oneOf: a value matching two branches is refused");
+  assert.ok(!paths({ b: 5 }).includes("/b"), "oneOf: a value matching exactly one branch passes");
+  assert.ok(paths({ c: "ab" }).includes("/c"), "allOf: failing minLength is refused");
+  assert.ok(paths({ c: 5 }).includes("/c"), "allOf: a non-string is refused");
+  assert.ok(!paths({ c: "abc" }).includes("/c"), "allOf: passing every branch is fine");
+});
+
 test("the hosted server listens on loopback and takes only the caller's key and MYRMO_URL", () => {
   assert.equal(DEFAULT_HTTP_HOST, "127.0.0.1");
   assert.equal(callerKey("Bearer myk_example_key"), "myk_example_key");
