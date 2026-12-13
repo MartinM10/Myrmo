@@ -262,6 +262,23 @@ export function lookupNote(line, body, state, now = Date.now(), how = "") {
 
 /** Short replies and commands that continue a conversation rather than start a task. */
 const FOLLOW_UP = /^(?:s[ií]|no|ok(?:ay)?|vale|venga|dale|perfecto|gracias|thanks?(?: you)?|yes|yep|go(?: ahead| on)?|adelante|contin[uú]a|continue|sigue|hazlo|do it|listo|done|correcto|right|exacto)\b[\s.!,]*$/i;
+/** An acknowledgement a message starts with ("vale, …", "ok, …"): what comes after it says whether it is a task. */
+const ACK = /^(?:(?:s[ií]|ok(?:ay)?|vale|venga|dale|perfecto|genial|estupendo|bien|bueno|de acuerdo|entendido|gracias|thanks?(?: you)?|great|good|nice|cool|got it|yes|yep|sure|alright|please|por favor)[\s.!,;:]+)+/i;
+/**
+ * Messages that only steer the conversation: tell me when it ends, go on with it, answer in Spanish, do both, wait,
+ * what now. They name no task to look up; a request that also says what to do ("vale, despliega el tenant nuevo") does.
+ */
+const STEER = new RegExp("^(?:" + [
+  "(?:av[ií]sa(?:me)?|notif[ií]ca(?:me)?|let me know|tell me|ping me|keep me posted)(?: (?:cuando|when|once) [^.?!]{0,40})?",
+  "(?:procede|prosigue|proceed|go ahead|adelante|sigue|contin[uú]a|continue|carry on)(?: (?:con|with) [^.?!]{0,20}| (?:por )?donde (?:lo )?(?:dejaste|lo dejamos|consideres)| (?:from )?where (?:you|we) left off)?",
+  "(?:y |entonces,? )?(?:c[oó]mo vamos|en qu[eé] estado (?:estamos|est[aá]|nos hemos quedado|qued[oó])|por d[oó]nde (?:vamos|[ií]bamos)|qu[eé] (?:has hecho|resultado has obtenido|tal (?:va|ha ido))|how(?:'s| is) it going|any news)(?: (?:entonces|then|now))?",
+  "(?:ya )?(?:acabo de hacerlo|lo he hecho|ya est[aá]|hecho|he hecho (?:un |el )?(?:push|commit|cambio)|i(?:'ve| have) (?:done it|pushed)|done that)",
+  "(?:resp[oó]nde(?:me)?|cont[eé]sta(?:me)?|h[aá]blame|esc[ií]beme|answer|reply|respond|write|talk)(?: (?:to )?me)? (?:en|in) (?:espa[nñ]ol|castellano|ingl[eé]s|spanish|english)",
+  "(?:hazlo|haz (?:eso|esto|lo mismo|las dos|los dos|ambas|ambos|todo|lo que (?:dices|propones|sugieres))|do (?:that|this|it|both|the same))(?: (?:tambi[eé]n|otra vez|too|again|then|entonces))?",
+  "(?:espera|wait|para|stop|d[eé]jalo|olv[ií]dalo|never mind)",
+  "(?:y )?(?:ahora qu[eé]|qu[eé] (?:m[aá]s|opinas|piensas|recomiendas|sugieres|propones)|what now|what next|what do you (?:think|recommend|suggest)|any (?:ideas|thoughts))(?: (?:entonces|then|now))?",
+  "(?:y )?(?:qu[eé] (?:queda|falta)|what(?:'s| is) left)(?: (?:pendiente|por hacer|to do))?(?: (?:entonces|then|now))?",
+].join("|") + ")$", "i");
 
 /**
  * What the person wrote, without what their client wraps around it: an opened file, a selection, a reminder. A turn the
@@ -282,6 +299,8 @@ export function taskOf(prompt) {
   if (tagged) text = tagged[1];
   text = text.replace(/\s+/g, " ").trim();
   if (text.startsWith("/") || FOLLOW_UP.test(text)) return "";
+  const rest = text.replace(ACK, "").replace(/^[¿¡"'\s]+|[?!."'\s]+$/g, "");
+  if (!rest || FOLLOW_UP.test(rest) || STEER.test(rest)) return "";
   if (text.length < 15 || text.split(" ").length < 3) return "";
   return text.slice(0, 1500);
 }

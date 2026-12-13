@@ -66,6 +66,38 @@ test("a call still running is read again once its result is in", () => {
   assert.match(step({}, first.state, { now: NOW + 30_000, env: {}, transcript: done }).note, /a command just failed/);
 });
 
+test("a call whose result never came holds nothing back once the model or the user has gone on", () => {
+  // Cancelled, or out of tokens: the model step stays without its result for good.
+  const stuck = [model([run("sleep 9999")]), model([run("pip install x")]), exited(1, "ERROR: No matching distribution found for x==9.9")];
+  const out = step({}, {}, { now: NOW, env: {}, transcript: transcript(...stuck) });
+  assert.match(out.note, /a command just failed \(exit 1\)/, "a failure after it is still noticed");
+  assert.equal(out.state.agyNext, 3);
+});
+
+test("a result step of another type does not keep the hook waiting either", () => {
+  // Steps named after the tool (RUN_COMMAND, VIEW_FILE) instead of GENERIC, as an older Antigravity editor wrote them.
+  const typed = (type) => ({ source: "MODEL", type, status: "DONE", content: "x" });
+  const t = transcript(model([{ name: "view_file", args: {} }]), typed("VIEW_FILE"), model([run("ls")]), typed("RUN_COMMAND"), model([]));
+  assert.equal(step({}, {}, { now: NOW, env: {}, transcript: t }).state.agyNext, 5);
+});
+
+test("a request is looked up once, however many times the model is called after a stuck step", () => {
+  const user = (text) => ({ source: "USER_EXPLICIT", type: "USER_INPUT", status: "DONE", content: `<USER_REQUEST>\n${text}\n</USER_REQUEST>` });
+  let steps = [model([run("sleep 9999")]), user("Rota los certificados del balanceador de staging")];
+  let state = {};
+  const tasks = [];
+  for (let call = 0; call < 5; call++) {
+    const out = step({}, state, { now: NOW + call * 20_000, env: {}, transcript: transcript(...steps) });
+    tasks.push(out.task);
+    state = out.state;
+    steps = [...steps, model([run(`echo ${call}`)]), exited(0, "ok")];
+  }
+  assert.deepEqual(tasks, ["Rota los certificados del balanceador de staging", "", "", "", ""]);
+  steps = [...steps, user("Ahora haz lo mismo con el de producción y avisa al canal de operaciones")];
+  assert.equal(step({}, state, { now: NOW + 200_000, env: {}, transcript: transcript(...steps) }).task,
+    "Ahora haz lo mismo con el de producción y avisa al canal de operaciones", "the next request is looked up");
+});
+
 test("other tools and other MCP servers are not Myrmo's business, and damaged lines are skipped", () => {
   const t = transcript(model([{ name: "view_file", args: { AbsolutePath: "/w/a" } }, { name: "call_mcp_tool", args: { ServerName: "github", ToolName: "x" } }]),
     result("file"), result("ok"));
@@ -176,6 +208,6 @@ test("Antigravity: a new request is read from the transcript once, without its U
   assert.equal(first.task, "Despliega un tenant nuevo en dev");
   const again = step({}, first.state, { env: {}, transcript });
   assert.equal(again.task, "", "the same request is not looked up twice");
-  assert.equal(newRequest([user("sí")], 0).includes("sí"), true);
+  assert.equal(newRequest([user("sí")], 0).request.includes("sí"), true);
   assert.equal(step({}, {}, { env: {}, transcript: JSON.stringify(user("sí")) }).task, "", "a follow-up is no task");
 });

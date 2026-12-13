@@ -147,3 +147,20 @@ test("a colony that keeps names keeps them, and credentials go whatever it says"
   assert.doesNotMatch(redactFor({ private: true, declared: {} }, text), /ana@example/);
   assert.doesNotMatch(redactFor({ private: false, declared: { keep_personal: true } }, text), /ana@example/);
 });
+
+test("a message that only steers the conversation is no task, even after an acknowledgement", () => {
+  for (const said of [
+    "vale, avísame cuando acabe la compilación", "ok, let me know once the tests are green", "sí, haz las dos",
+    "perfecto, hazlo también", "procede con el paso 4", "go ahead with option B", "contéstame en castellano",
+    "please reply in English", "¿y ahora qué?", "what do you recommend?", "de acuerdo, ¿qué falta por hacer?",
+    "¿cómo vamos entonces?", "Continúa por donde lo dejaste", "he hecho un push", "espera",
+  ]) assert.equal(taskOf(said), "", said);
+});
+
+test("a request that also says what to do is still a task, acknowledgement or not", () => {
+  for (const asked of [
+    "vale, ahora despliega el tenant nuevo en dev", "ok, upgrade postgres to 16 on the staging box",
+    "gracias. Ahora revisa los logs del servicio de pagos", "avísame si el backup de anoche falló en la máquina de copias",
+    "sigue con la migración de la base de datos de facturas a la versión 16", "¿dónde está desplegado el servicio de informes?",
+  ]) assert.equal(taskOf(asked), asked, asked);
+});
