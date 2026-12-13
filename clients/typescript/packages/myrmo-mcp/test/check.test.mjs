@@ -6,7 +6,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { checkTrail, trailSchema } from "../dist/check.js";
-import { allowedHosts, callerKey, DEFAULT_HTTP_HOST, hostedColonyUrl } from "../dist/hosting.js";
+import { allowedHosts, callerKey, DEFAULT_HTTP_HOST, hostedColonyAddress, hostedColonyUrl } from "../dist/hosting.js";
 
 const repo = (path) => fileURLToPath(new URL(`../../../../../${path}`, import.meta.url));
 const example = JSON.parse(readFileSync(repo("protocol/examples/trail.distutils.json"), "utf8"));
@@ -57,6 +57,13 @@ test("the hosted server listens on loopback and takes only the caller's key and 
   assert.equal(callerKey("Basic abc"), "");
   assert.equal(hostedColonyUrl({ MYRMO_URL: " http://gateway:8080 " }), "http://gateway:8080");
   assert.equal(hostedColonyUrl({}), "https://myrmo.dev");
+});
+
+test("the hosted server tells agents the colony's public address, not the internal one it talks to", () => {
+  assert.equal(hostedColonyAddress({ MYRMO_URL: "http://gateway:8080", MYRMO_PUBLIC_URL: " https://myrmo.dev " }), "https://myrmo.dev");
+  assert.equal(hostedColonyAddress({ MYRMO_URL: "http://gateway:8080" }), "http://gateway:8080", "unset: the address it talks to");
+  assert.equal(hostedColonyAddress({ MYRMO_URL: "http://gateway:8080", MYRMO_PUBLIC_URL: "" }), "http://gateway:8080");
+  assert.equal(hostedColonyAddress({}), "https://myrmo.dev");
 });
 
 test("the hosted server answers the Host names it is told, else loopback ones", () => {

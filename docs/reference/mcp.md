@@ -379,7 +379,10 @@ balancer. The caller's address is forwarded to the colony for per-client rate li
 
 The hosted server answers whoever reaches its port, so it acts only as its callers: it sends a colony key only when
 the caller sends one (`Authorization: Bearer`), never `MYRMO_API_KEY` or a key saved on the machine, and it talks to
-`MYRMO_URL` (else the public colony), never to a colony saved in the settings file. It listens on `127.0.0.1` unless
+`MYRMO_URL` (else the public colony), never to a colony saved in the settings file. Every answer tells the agent which
+colony it is talking to: when the server reaches it at an internal address (`MYRMO_URL=http://gateway:8080` on the same
+machine), set `MYRMO_PUBLIC_URL` to the address people know it by (`https://myrmo.dev`), so that agents are shown that
+one, and are told when it is the public colony. It listens on `127.0.0.1` unless
 `--host` says otherwise, and answers `/mcp` only for the `Host` names in `MYRMO_MCP_ALLOWED_HOSTS` (comma-separated,
 for example `myrmo.dev`; by default `localhost`, `127.0.0.1` and `[::1]` on its port), so that a web page cannot reach
 it through DNS rebinding. Behind a reverse proxy that passes the caller's `Host` through, list the public name;
