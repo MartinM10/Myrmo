@@ -62,13 +62,19 @@ function resultsOf(steps, i) {
   return results;
 }
 
-/** Index (step_index) of the first model step from `from` on whose calls are not all answered yet; else the end. */
+/**
+ * Index (step_index) of the first model step from `from` on whose calls are still running; else the end. A call whose
+ * result never came (cancelled, out of tokens, or a result step of another type) is not running once the model or the
+ * user has gone on: waiting for it would hold every later step back, and the request with it, for good.
+ */
 export function doneUntil(steps, from = 0) {
+  let last = -1; // the newest model step or request
+  steps.forEach((step, i) => { if (step.type === "PLANNER_RESPONSE" || step.type === "USER_INPUT") last = i; });
   for (let i = 0; i < steps.length; i++) {
     const step = steps[i];
     const index = step.step_index ?? i;
     if (index < from || step.type !== "PLANNER_RESPONSE" || !Array.isArray(step.tool_calls)) continue;
-    if (resultsOf(steps, i).length < step.tool_calls.length) return index;
+    if (i === last && resultsOf(steps, i).length < step.tool_calls.length) return index;
   }
   return steps.length ? Math.max(...steps.map((s, i) => Number(s.step_index ?? i))) + 1 : from;
 }
@@ -102,14 +108,18 @@ export function events(steps, from = 0) {
   return out;
 }
 
-/** The newest request the user sent since `from` (a USER_INPUT step), as text; "" when there is none. */
+/**
+ * The newest request the user sent since `from` (a USER_INPUT step), as text, and its step; "" and -1 when there is
+ * none.
+ */
 export function newRequest(steps, from = 0) {
   let request = "";
+  let at = -1;
   steps.forEach((step, i) => {
     const index = Number(step.step_index ?? i);
-    if (index >= from && step.type === "USER_INPUT") request = String(step.content ?? "");
+    if (index >= from && step.type === "USER_INPUT") [request, at] = [String(step.content ?? ""), index];
   });
-  return request;
+  return { request, at };
 }
 
 /**
@@ -157,8 +167,10 @@ export function step(input, state = {}, { now = Date.now(), env = process.env, s
   const next = { ...current, agyNext: doneUntil(steps, from) };
   // The error line a reminder to search quotes: what an automatic lookup searches for.
   const failure = note && /a command just failed|finished with exit 0/.test(note) ? (/«(.+?)»/.exec(note)?.[1] ?? "") : "";
-  // A request the user just sent: what the task lookup searches for.
-  const request = newRequest(steps, from);
+  // A request the user just sent: what the task lookup searches for. Each one once, however often the model is called.
+  const sent = newRequest(steps, from);
+  const request = sent.at > Number(state.agyRequestAt ?? -1) ? sent.request : "";
+  if (sent.at >= 0) next.agyRequestAt = Math.max(sent.at, Number(state.agyRequestAt ?? -1));
   if (privacy.private || (privacy.command === "share" && privacy.bare)) {
     // Said once per request. What happened before it in this call is not looked up either.
     const said = Number(state.agyPrivateAt ?? -1) >= privacy.at;
