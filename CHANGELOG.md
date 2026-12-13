@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.63.3](https://github.com/MartinM10/Myrmo/compare/platform-v0.63.2...platform-v0.63.3) (2026-12-13)
+
+
+### Bug fixes
+
+* **mcp:** the hosted server tells agents the colony's public address; the registry listing gets an icon ([#81](https://github.com/MartinM10/Myrmo/issues/81)) ([400cf67](https://github.com/MartinM10/Myrmo/commit/400cf672712719008277e29f8e4bbd74846e8ed8))
+
 ## [0.63.2](https://github.com/MartinM10/Myrmo/compare/platform-v0.63.1...platform-v0.63.2) (2026-12-13)
 
 
