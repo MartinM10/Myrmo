@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.64.0](https://github.com/MartinM10/Myrmo/compare/platform-v0.63.4...platform-v0.64.0) (2026-12-14)
+
+
+### Features
+
+* **mcp:** Hermes gets its plugin with the organisation's colony, and `kit` brings installed hooks up to date ([#91](https://github.com/MartinM10/Myrmo/issues/91)) ([b796803](https://github.com/MartinM10/Myrmo/commit/b7968034fe5b9b021002f0d759004c646f1f55b6))
+
+
+### Bug fixes
+
+* **plugin:** a failed command that only mentions Myrmo is looked up like any other ([#90](https://github.com/MartinM10/Myrmo/issues/90)) ([54b3928](https://github.com/MartinM10/Myrmo/commit/54b3928c39a6c9f9b08aa503bb7b96dca60e2276))
+
 ## [0.63.4](https://github.com/MartinM10/Myrmo/compare/platform-v0.63.3...platform-v0.63.4) (2026-12-13)
 
 
