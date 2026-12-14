@@ -282,14 +282,21 @@ if (args[0] === "kit") {
     process.exit(0);
   }
   const kit = await installFromColony({ url: colonyUrl, key: colonyKey, client: `myrmo-mcp/${VERSION}` }, (l) => console.log(l));
-  if (kit) console.log(tx("Restart your agents so they load it. Already set up the work log for Cline, Gemini CLI, Antigravity or Hermes Agent? Run npx myrmo-mcp@latest init --worklog again to bring their hooks up to date.", "Reinicia tus agentes para que lo carguen. ¿Ya tenías el registro de trabajo en Cline, Gemini CLI, Antigravity o Hermes Agent? Vuelve a ejecutar npx myrmo-mcp@latest init --worklog para poner al día sus hooks."));
+  // What init set up from an older kit (the hooks of Cline, Gemini CLI, Antigravity and Hermes Agent) is brought up to date.
+  const { refreshFromKit } = await import("./init.js");
+  for (const line of refreshFromKit({ kit })) console.log(line);
+  if (kit) console.log(tx("Restart your agents so they load it.", "Reinicia tus agentes para que lo carguen."));
   process.exit(kit ? 0 : 1);
 }
 
-/** Init's options with the colony kit in use: installed or updated first when the work log is asked for (--worklog). */
+/**
+ * Init's options with the colony kit in use: installed or updated first when the work log is asked for (--worklog) or
+ * the colony is the organisation's own (--private): Hermes Agent's plugin, which shows each agent what the colony knows
+ * about a task or a failed command, comes with it.
+ */
 async function withKit(opts: Parameters<typeof runInit>[0]): Promise<Parameters<typeof runInit>[0]> {
   const { findKit, installFromColony } = await import("./kit.js");
-  const kit = opts.worklog ? await installFromColony({ url: opts.url, key: opts.key, dryRun: opts.dryRun, client: `myrmo-mcp/${VERSION}` }, (l) => console.log(l)) : await findKit();
+  const kit = opts.worklog || opts.private ? await installFromColony({ url: opts.url, key: opts.key, dryRun: opts.dryRun, client: `myrmo-mcp/${VERSION}` }, (l) => console.log(l)) : await findKit();
   return { ...opts, kit };
 }
 

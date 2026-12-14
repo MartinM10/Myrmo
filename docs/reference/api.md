@@ -96,7 +96,7 @@ POST /v1/search
 | `environment` | object | no | Same shape as the protocol's `environment`, every field optional. Used to rank by overlap. |
 | `limit` | integer | no | 1 to 10, default 5. |
 | `min_strength` | number | no | 0 to 1, default 0. |
-| `mode` | string | no | `error` (the default): `query` is an error line. `task`: `query` is what a person asked the agent to do, matched against the task index of a private colony in any language, with its own threshold (`MYRMO_TASK_MIN_SIMILARITY`, default 0.55) and none of the error-line filters. A colony without a task index answers `501 no_task_index`. |
+| `mode` | string | no | `error` (the default): `query` is an error line. `task`: `query` is what a person asked the agent to do, matched against the task index of a private colony in any language, with its own threshold (`MYRMO_TASK_MIN_SIMILARITY`, default 0.55) and none of the error-line filters. With `MYRMO_TASK_RERANK=1` a reranker reads the candidates with the request, and `match.score` is its probability that the entry answers it. A colony without a task index answers `501 no_task_index`. |
 
 A semantic match is returned only if it is close enough (`MYRMO_MIN_SIMILARITY`), shares a distinctive word with the
 query unless it is nearly identical, and **does not name something else than the query**. The embedding scores `No

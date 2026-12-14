@@ -9,9 +9,9 @@ import { spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { CLIENT_IDS, findHermes, hermesHasServer, hermesProfiles, hermesRoot, parseInitArgs, runInit } from "../dist/init.js";
+import { CLIENT_IDS, findHermes, hermesHasServer, hermesProfiles, hermesRoot, parseInitArgs, refreshFromKit, runInit } from "../dist/init.js";
 import { VERSION } from "../dist/server.js";
-import { HOOKS, fakeKit } from "./fake-kit.mjs";
+import { HOOKS, KIT_COPY, fakeKit } from "./fake-kit.mjs";
 
 const KEY = `myk_${"e".repeat(64)}`;
 const KIT = fakeKit();
@@ -94,16 +94,63 @@ test("the server goes into every agent through hermes mcp add, with this version
   assert.deepEqual(adds[0].args.slice(0, 5), ["mcp", "add", "myrmo", "--env", `MYRMO_CONFIG=${process.env.MYRMO_CONFIG}`]);
   assert.match(adds[0].input, /^Y\n/, "it answers Hermes's questions (replace, which tools)");
   assert.match(said(m), /Hermes Agent \(miki\): added the "myrmo" server/);
-  assert.match(said(m), /--worklog/, "and says how to add the work log");
-  assert.equal(m.calls.some((c) => c.args.includes("plugins")), false, "no plugin without --worklog");
+});
+
+test("with the organisation's colony the plugin goes in without --worklog: it looks tasks and failures up, and logs nothing until /myrmo on", () => {
+  const m = machine();
+  run(m);
+  for (const dir of [m.root, join(m.root, "profiles", "miki")]) {
+    assert.ok(existsSync(join(dir, "plugins", "myrmo-worklog", "plugin.yaml")), dir);
+    assert.equal(existsSync(join(dir, "myrmo", "worklog.json")), false, "nothing is turned on");
+  }
+  assert.match(said(m), /each agent \(default, miki\) now gets what your organisation's colony knows about a new task and about a command that failed/);
+  assert.match(said(m), /work log is OFF in every agent/);
+});
+
+test("without a kit and without --worklog, the server is added and init says how to get the plugin", () => {
+  const m = machine({ profiles: [] });
+  run(m, { kit: null });
+  assert.ok(hermesHasServer(yaml(m), VERSION, process.env.MYRMO_CONFIG));
+  assert.equal(existsSync(join(m.root, "plugins", "myrmo-worklog")), false);
+  assert.match(said(m), /comes with the colony's kit: get it with `npx myrmo-mcp@latest kit`/);
+});
+
+test("a kit installed later brings up to date the hooks and the Hermes plugins init set up from the old one", () => {
+  const m = machine({ profiles: ["miki", "otro"] });
+  const hooks = join(m.home, ".myrmo", "hooks");
+  const hook = join(hooks, "hermes-hook.mjs");
+  assert.deepEqual(refreshFromKit({ kit: KIT, home: m.home, env: m.env, runCommand: m.runner }), [], "nothing set up: nothing to bring up to date");
+  mkdirSync(hooks, { recursive: true });
+  writeFileSync(join(hooks, "lookup.mjs"), "// the old kit's\n");
+  writeFileSync(hook, "// the old kit's\n");
+  const plugin = (dir, runs, config) => {
+    mkdirSync(join(dir, "plugins", "myrmo-worklog"), { recursive: true });
+    writeFileSync(join(dir, "plugins", "myrmo-worklog", "__init__.py"), `NODE = "/usr/bin/node"\nHOOK = ${JSON.stringify(runs)}\nCONFIG = ${config ? JSON.stringify(config) : "None"}\n`);
+  };
+  plugin(m.root, hook, "/data/home/.myrmo/config.json");
+  plugin(join(m.root, "profiles", "miki"), hook, null);
+  plugin(join(m.root, "profiles", "otro"), "/elsewhere/hermes-hook.mjs", null);
+  const lines = refreshFromKit({ kit: KIT, home: m.home, env: m.env, runCommand: m.runner });
+  assert.ok(readFileSync(join(hooks, "lookup.mjs"), "utf8").endsWith(`${KIT_COPY}\n`), "the kit's scripts replace the old ones");
+  assert.equal(readFileSync(join(m.root, "plugins", "myrmo-worklog", "__init__.py"), "utf8").trim(), 'CONFIG = "/data/home/.myrmo/config.json"', "rewritten with the settings it had");
+  const rewrites = m.calls.filter((c) => c.cmd === "node");
+  assert.deepEqual(rewrites.map((c) => c.args.slice(0, 3)), [[hook, "--install-plugin", join(m.root, "plugins", "myrmo-worklog")], [hook, "--install-plugin", join(m.root, "profiles", "miki", "plugins", "myrmo-worklog")]]);
+  assert.equal(rewrites[1].args.includes("--config"), false, "none given when it had none");
+  assert.match(readFileSync(join(m.root, "profiles", "otro", "plugins", "myrmo-worklog", "__init__.py"), "utf8"), /\/elsewhere\//, "a plugin that runs other hooks is left alone");
+  assert.match(lines.join("\n"), /Hooks: brought up to date with the kit 0\.0\.0-0123456789/);
+  assert.match(lines.join("\n"), /Hermes Agent \(default\): plugin brought up to date/);
+  assert.match(lines.join("\n"), /Hermes Agent \(miki\): plugin brought up to date/);
+  assert.doesNotMatch(lines.join("\n"), /otro/);
+  assert.deepEqual(refreshFromKit({ kit: { ...KIT, dev: true }, home: m.home, env: m.env, runCommand: m.runner }), [], "a kit in development is never copied over");
 });
 
 test("an agent that already runs this version is left alone; an older one is replaced", () => {
   const m = machine({ profiles: [] });
   run(m);
-  const before = m.calls.length;
+  const adds = () => m.calls.filter((c) => c.cmd === "hermes" && c.args[1] === "add").length;
+  const before = adds();
   run(m);
-  assert.equal(m.calls.length, before, "nothing run the second time");
+  assert.equal(adds(), before, "the server is not added again");
   assert.match(said(m), /Hermes Agent \(default\): already set up/);
   writeFileSync(join(m.root, "config.yaml"), `${CONFIG}mcp_servers:\n  myrmo:\n    command: npx\n    args:\n      - -y\n      - myrmo-mcp@0.39.1\n    env:\n      MYRMO_CONFIG: /opt/data/myrmo/config.json\n`);
   run(m);
