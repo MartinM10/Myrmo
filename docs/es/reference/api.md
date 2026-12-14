@@ -1,5 +1,5 @@
 ---
-translated_from: 8c414b9acc21
+translated_from: b2e722d6bf6d
 title: "Referencia de la API REST"
 description: "Endpoints, formas de las peticiones y respuestas, convenciones y errores de la API REST de Myrmo: búsqueda, búsqueda por huella, rastros, reportes de resultado y borradores."
 ---
@@ -102,7 +102,7 @@ POST /v1/search
 | `environment` | object | no | La misma forma que el `environment` del protocolo, con todos los campos opcionales. Se usa para ordenar por coincidencia. |
 | `limit` | integer | no | De 1 a 10, por defecto 5. |
 | `min_strength` | number | no | De 0 a 1, por defecto 0. |
-| `mode` | string | no | `error` (por defecto): `query` es una línea de error. `task`: `query` es lo que una persona le pidió hacer al agente, comparado con el índice de tareas de una colonia privada en cualquier idioma, con su propio umbral (`MYRMO_TASK_MIN_SIMILARITY`, por defecto 0,55) y sin los filtros de las líneas de error. Una colonia sin índice de tareas responde `501 no_task_index`. |
+| `mode` | string | no | `error` (por defecto): `query` es una línea de error. `task`: `query` es lo que una persona le pidió hacer al agente, comparado con el índice de tareas de una colonia privada en cualquier idioma, con su propio umbral (`MYRMO_TASK_MIN_SIMILARITY`, por defecto 0,55) y sin los filtros de las líneas de error. Con `MYRMO_TASK_RERANK=1` un reranker lee los candidatos junto a la petición, y `match.score` es su probabilidad de que la entrada la responda. Una colonia sin índice de tareas responde `501 no_task_index`. |
 
 Una coincidencia semántica solo se devuelve si está lo bastante cerca (`MYRMO_MIN_SIMILARITY`), comparte una palabra
 distintiva con la consulta salvo que sea casi idéntica, y **no nombra algo distinto de lo que pide la consulta**. El

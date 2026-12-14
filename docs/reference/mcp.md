@@ -49,9 +49,10 @@ sets it, else `~/.hermes`) and adds the server to each of its agents (its profil
 which also starts the server once to list its tools; open chats pick it up by themselves. Hermes starts the server with
 its own home folder, so the entry carries `MYRMO_CONFIG` pointing at the settings file `init` used.
 `--hermes-profile <name>[,<name>]` sets up only those agents (the main one is `default`). With your organisation's colony
-and `--worklog` it also installs the colony kit's work log plugin in each agent and enables it with
-`hermes plugins enable`; the work log stays off in every agent until its person types `/myrmo on` in that agent's chat
-(`/myrmo off`, `/myrmo status`), so each agent is turned on separately.
+it also installs the colony kit's plugin in each agent and enables it with `hermes plugins enable`: each agent then gets
+what the colony knows about a new task and about a command that failed. The plugin also keeps the work log, which stays
+off in every agent until its person types `/myrmo on` in that agent's chat (`/myrmo off`, `/myrmo status`), so each agent
+is turned on separately.
 
 ## Setting up
 
@@ -173,7 +174,9 @@ npx myrmo-mcp@latest kit status    # the version installed and the one the colon
 
 It goes to `~/.myrmo/kit/`, only if its signature verifies. When it says the colony serves no kit, the colony is the
 public one, a server older than the kit, or your key is not a member's. With a kit installed, the server adds the
-kit's tools and rules for that colony, and `init --worklog` installs the agents' hooks from it. `doctor` shows it.
+kit's tools and rules for that colony, and `init --worklog` installs the agents' hooks from it. `kit` also brings up to
+date what `init` set up from an older kit: the hooks in `~/.myrmo/hooks` and each Hermes agent's plugin (restart Hermes
+afterwards). `doctor` shows it.
 
 ## Export
 

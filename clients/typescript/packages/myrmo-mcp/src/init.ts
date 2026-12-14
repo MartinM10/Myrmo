@@ -815,11 +815,13 @@ export function installHermes(opts: InitOptions, home: string, log: (l: string) 
   }
 
   if (!opts.private) return "Hermes Agent";
-  if (!opts.worklog) {
-    log(tx(`Hermes Agent: to let each agent keep a work log for the team (turned on in its chat with /myrmo on), run this again with --worklog`, `Hermes Agent: para que cada agente pueda llevar un registro de trabajo para el equipo (se activa en su chat con /myrmo on), ejecuta esto otra vez con --worklog`));
+  // The plugin comes with the organisation's colony, --worklog or not: it shows each agent what the colony knows about a
+  // new task and about a command that failed, and keeps the work log only once its person types /myrmo on.
+  if (!kitHas(opts.kit, "hermes-hook.mjs")) {
+    if (opts.worklog) kitFor(opts, "Hermes Agent", "hermes-hook.mjs", log);
+    else log(tx(`Hermes Agent: what your organisation's colony knows about a task or a failed command reaches each agent through its plugin, which comes with the colony's kit: get it with \`${GET_KIT}\`, then run this again`, `Hermes Agent: lo que la colonia de tu organización sabe de una tarea o de un comando que falla llega a cada agente por su plugin, que viene con el kit de la colonia: consíguelo con \`${GET_KIT}\` y vuelve a ejecutar esto`));
     return "Hermes Agent";
   }
-  if (!kitFor(opts, "Hermes Agent", "hermes-hook.mjs", log)) return "Hermes Agent";
   const scripts = join(home, ".myrmo", "hooks");
   const hook = join(scripts, "hermes-hook.mjs");
   if (!opts.dryRun) {
@@ -848,10 +850,69 @@ export function installHermes(opts: InitOptions, home: string, log: (l: string) 
     else log(tx(`Hermes Agent (${p.name}): wrote the work log plugin to ${dir}, but enabling it failed (${said(r) || "no output"}); run: ${enable}`, `Hermes Agent (${p.name}): escrito el plugin del registro de trabajo en ${dir}, pero no se pudo activar (${said(r) || "sin salida"}); ejecuta: ${enable}`));
   }
   log(tx(
+    `Hermes Agent: each agent (${names}) now gets what your organisation's colony knows about a new task and about a command that failed. Restart Hermes (or its container) so that it loads the plugin.`,
+    `Hermes Agent: cada agente (${names}) recibe ahora lo que la colonia de tu organización sabe de una tarea nueva y de un comando que falla. Reinicia Hermes (o su contenedor) para que cargue el plugin.`,
+  ));
+  log(tx(
     `Hermes Agent: the work log is OFF in every agent (${names}) until its person types /myrmo on in that agent's chat (/myrmo off stops it, /myrmo status says how it is; routines stay out unless /myrmo cron on). Each agent is turned on separately. Restart Hermes (or its container) if a chat does not know /myrmo yet.`,
     `Hermes Agent: el registro de trabajo está DESACTIVADO en todos los agentes (${names}) hasta que su persona escriba /myrmo on en el chat de ese agente (/myrmo off lo para, /myrmo status dice cómo está; las rutinas quedan fuera salvo con /myrmo cron on). Cada agente se activa por separado. Reinicia Hermes (o su contenedor) si un chat aún no conoce /myrmo.`,
   ));
   return "Hermes Agent";
+}
+
+/**
+ * After `myrmo-mcp kit` installed a newer kit: brings up to date what init set up from the old one, so that the person
+ * does not have to run init again. The hook scripts in ~/.myrmo/hooks (Cline's, Gemini CLI's, Antigravity's and
+ * Hermes's hooks run them from there) are replaced with the kit's, and each Hermes agent whose plugin runs them has its
+ * plugin written again by the new kit (the plugin is a template inside the kit), with the settings file it had. Nothing
+ * is set up that was not there. Returns one line per thing it changed.
+ */
+export function refreshFromKit(o: { kit: KitInfo | null; home?: string; env?: NodeJS.ProcessEnv; runCommand?: CommandRunner }): string[] {
+  const kit = o.kit;
+  if (!kit || kit.dev) return [];
+  const home = o.home ?? homedir();
+  const env = o.env ?? process.env;
+  const hooks = join(home, ".myrmo", "hooks");
+  if (!existsSync(hooks) || !kitScripts(kit).some((name) => existsSync(join(hooks, name)))) return [];
+  const done: string[] = [];
+  copyHookScripts({ clients: [], dryRun: false, kit }, hooks);
+  done.push(tx(`Hooks: brought up to date with the kit ${kit.version} (${hooks})`, `Hooks: puestos al día con el kit ${kit.version} (${hooks})`));
+  const hook = join(hooks, "hermes-hook.mjs");
+  if (!existsSync(hook)) return done;
+  const run = o.runCommand ?? runCommand;
+  // The plugin names the hook it runs and the settings file it was given: only one that runs these hooks is rewritten.
+  const literal = (text: string, name: string): string | null | undefined => {
+    const line = new RegExp(`^${name} = (.*)$`, "m").exec(text)?.[1]?.trim();
+    if (line === undefined) return undefined;
+    if (line === "None") return null;
+    try {
+      const value = JSON.parse(line);
+      return typeof value === "string" ? value : undefined;
+    } catch {
+      return undefined;
+    }
+  };
+  for (const p of hermesProfiles(hermesRoot(home, env))) {
+    const dir = join(p.dir, "plugins", HERMES_PLUGIN);
+    let text = "";
+    try {
+      text = readFileSync(join(dir, "__init__.py"), "utf8");
+    } catch {
+      continue;
+    }
+    if (literal(text, "HOOK") !== hook) continue;
+    const config = literal(text, "CONFIG");
+    const r = run(process.execPath, [hook, "--install-plugin", dir, ...(config ? ["--config", config] : [])], { env });
+    let changed = false;
+    try {
+      changed = JSON.parse(r.stdout || "{}").changed === true;
+    } catch {
+      /* said below */
+    }
+    if (r.status !== 0) done.push(tx(`Hermes Agent (${p.name}): its plugin could not be brought up to date; run npx myrmo-mcp@latest init --client hermes --worklog`, `Hermes Agent (${p.name}): no se pudo poner al día su plugin; ejecuta npx myrmo-mcp@latest init --client hermes --worklog`));
+    else if (changed) done.push(tx(`Hermes Agent (${p.name}): plugin brought up to date; restart Hermes (or its container) to load it`, `Hermes Agent (${p.name}): plugin puesto al día; reinicia Hermes (o su contenedor) para que lo cargue`));
+  }
+  return done;
 }
 
 /** This machine or a private network: where plain http does not carry a key across the internet. */

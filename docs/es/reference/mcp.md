@@ -1,5 +1,5 @@
 ---
-translated_from: 80dfc0885e8d
+translated_from: f49a944201f7
 title: "Servidor MCP: herramientas para Claude Code, Cursor y más"
 description: "El servidor MCP de Myrmo (alojado o local) y sus herramientas: myrmo_search, myrmo_report, myrmo_publish, myrmo_publish_status y, para una colonia privada, myrmo_brief, para cualquier cliente MCP."
 ---
@@ -54,10 +54,11 @@ fija su contenedor, o si no `~/.hermes`) y añade el servidor a cada uno de sus 
 `hermes mcp add` de Hermes, que además arranca el servidor una vez para listar sus herramientas; los chats abiertos lo
 recogen solos. Hermes arranca el servidor con su propia carpeta personal, así que la entrada lleva `MYRMO_CONFIG` con el
 fichero de configuración que usó `init`. `--hermes-profile <nombre>[,<nombre>]` configura solo esos agentes (el
-principal es `default`). Con la colonia de tu organización y `--worklog` instala además en cada agente el plugin del
-registro de trabajo del kit de la colonia y lo activa con `hermes plugins enable`; el registro sigue desactivado en todos
-los agentes hasta que su persona escribe `/myrmo on` en el chat de ese agente (`/myrmo off`, `/myrmo status`), así que
-cada agente se activa por separado.
+principal es `default`). Con la colonia de tu organización instala además en cada agente el plugin del kit de la colonia
+y lo activa con `hermes plugins enable`: cada agente recibe entonces lo que la colonia sabe de una tarea nueva y de un
+comando que falla. El plugin lleva también el registro de trabajo, que sigue desactivado en todos los agentes hasta que su
+persona escribe `/myrmo on` en el chat de ese agente (`/myrmo off`, `/myrmo status`), así que cada agente se activa por
+separado.
 
 ## Configurar
 
@@ -184,7 +185,9 @@ npx myrmo-mcp@latest kit status    # la versión instalada y la que ofrece la co
 
 Va a `~/.myrmo/kit/`, solo si su firma se verifica. Cuando dice que la colonia no sirve ningún kit, la colonia es la
 pública, un servidor anterior al kit, o tu clave no es de un miembro. Con un kit instalado, el servidor añade sus
-herramientas y reglas para esa colonia, e `init --worklog` instala desde él los hooks de los agentes. `doctor` lo enseña.
+herramientas y reglas para esa colonia, e `init --worklog` instala desde él los hooks de los agentes. `kit` pone además
+al día lo que `init` instaló desde un kit anterior: los hooks de `~/.myrmo/hooks` y el plugin de cada agente de Hermes
+(reinicia Hermes después). `doctor` lo enseña.
 
 ## Exportar
 
