@@ -326,9 +326,27 @@ export function lastLine(text) {
   return (found ?? "").slice(0, 240);
 }
 
+// Myrmo's own commands: its CLI (`myrmo-mcp config`, also through npx, pnpm dlx, bunx or yarn dlx) and the colony's API
+// asked by hand (`curl …/v1/search`). A failure there is about reaching or setting up Myrmo, and a note that says
+// "search Myrmo" would send the agent round in circles. A command that only mentions Myrmo somewhere (a path in a folder
+// called Myrmo, the tests of its own repository) fails like any other.
+const HTTP_CLIENT = /^(?:curl|wget|https?|xh|invoke-restmethod|irm|invoke-webrequest|iwr)$/i;
+const COLONY_API = /\/v1\/(?:search|brief|report|publish|trails?|matters?|kit|version|stats|worklog)\b/;
+const RUNNER = /^(?:npx|bunx|pnpx)$|^(?:pnpm|yarn|npm)$/;
+const MYRMO_CLI = /^myrmo-mcp(?:@[\w.-]+)?$/;
+function myrmoOwn(words) {
+  if (HTTP_CLIENT.test(words[0] ?? "")) return words.some((w) => COLONY_API.test(w));
+  if (MYRMO_CLI.test(words[0] ?? "")) return true;
+  // npx [-y] myrmo-mcp…, pnpm dlx myrmo-mcp…, npm exec myrmo-mcp…: the first word that is not a flag or a sub-command.
+  if (!RUNNER.test(words[0] ?? "")) return false;
+  const rest = words.slice(1).filter((w) => !w.startsWith("-") && !/^(?:dlx|exec|x)$/.test(w));
+  return MYRMO_CLI.test(rest[0] ?? "");
+}
+const asksColony = (command) => work(command).some(myrmoOwn);
+
 /** Reading, searching or listing: every command that does work is a probe, so `cd app && grep -c x f` is one but `cd app && mvn test | grep x` is not. */
 const isProbe = (command) => {
-  if (/\bmyrmo\b/i.test(command)) return true;
+  if (asksColony(command)) return true;
   const steps = work(command);
   return steps.length > 0 && steps.every((words) => PROBES.test(words.join(" ")) || PS_PROBES.test(words.join(" ")));
 };
