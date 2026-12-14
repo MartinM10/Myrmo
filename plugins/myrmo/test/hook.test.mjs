@@ -302,3 +302,21 @@ test("a shell's 'command not found' is the error line of a failed command, and p
   assert.equal(lastErrorLine("./build.sh: line 2: uv: command not found"), "", "on exit 0 these shapes are not trusted");
   assert.equal(lastErrorLine("the page was not found", { loose: true }), "");
 });
+
+test("Myrmo's own commands are its CLI and its API asked by hand: a command that only mentions Myrmo fails like anything else", () => {
+  const notes = (command, output = "Error: something broke") => decide(failure(command, output), { now: NOW, env: {} }).note;
+  // a path in a folder called Myrmo, the tests of its own repository, a package of its SDK
+  assert.match(notes("cd ~/src/Myrmo && npm test", "Error: Cannot find module './lookup.mjs'"), /Cannot find module/);
+  assert.match(notes("pip install myrmo-sdk==9.9", "ERROR: No matching distribution found for myrmo-sdk==9.9"), /No matching distribution/);
+  // its CLI, however it is run
+  for (const cli of ["myrmo-mcp doctor", "npx -y myrmo-mcp@0.42.4 kit", "pnpm dlx myrmo-mcp config", "npm exec -- myrmo-mcp init", "bunx myrmo-mcp@latest join x"]) {
+    assert.equal(notes(cli), null, cli);
+  }
+  assert.match(notes("node --test plugins/myrmo/test/hook.test.mjs", "Error: expected 3, got 2"), /expected 3, got 2/);
+  // asking the colony by hand: a failure is about reaching Myrmo, and "search Myrmo" would go round in circles
+  assert.equal(notes("curl -sf http://myrmo.example:8090/v1/search -d @q.json", "curl: (7) Failed to connect"), null);
+  assert.equal(notes('curl -s -H "Authorization: Bearer $K" $U/v1/brief -d \'{"task":"x"}\'', "curl: (22) The requested URL returned error: 401"), null);
+  assert.equal(notes("Invoke-RestMethod -Uri https://colony.example/v1/report -Method Post", "Invoke-RestMethod: 401"), null);
+  // another API's /v1/ is not the colony's
+  assert.match(notes("curl -sf http://llm.example:4000/v1/models", "curl: (22) The requested URL returned error: 401"), /returned error: 401/);
+});
