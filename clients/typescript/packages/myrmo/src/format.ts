@@ -163,11 +163,13 @@ function relationLines(hit: Hit): string[] {
   return lines;
 }
 
-/** " · last confirmed 2026-10-14", so the reader can weigh how old what it reads is; with people's confirmations. */
+/** " · last confirmed 2026-10-14", so the reader can weigh how old what it reads is; with people's confirmations, and
+ *  "by its author" when that was its author's own use, which vouches less than a colleague's. */
 function confirmedText(hit: Hit): string {
   const people = hit.outcomes?.confirmed ? ` · confirmed by a person ${num(hit.outcomes.confirmed)}` : "";
   const day = /^\d{4}-\d{2}-\d{2}/.exec(String(hit.lastConfirmedAt ?? ""))?.[0];
-  return `${people}${day ? ` · last confirmed ${day}` : ""}`;
+  const by = hit.lastConfirmedBy === "author" ? " by its author" : "";
+  return `${people}${day ? ` · last confirmed ${day}${by}` : ""}`;
 }
 
 /** "worked 3 · partially 0 · failed 1", every count coerced to a number. */

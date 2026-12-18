@@ -61,6 +61,8 @@ class Hit:
     last_confirmed_at: Optional[str] = None
     #: The day the entry's author asked for it to be re-checked (`review_after`), once that day has come.
     review_due: Optional[str] = None
+    #: "author" when that last confirmation was its own author's use of it, which raises no strength.
+    last_confirmed_by: Optional[str] = None
 
     def safe_commands(self) -> List[Dict[str, Any]]:
         """Commands without a high-risk flag. Without a risk analysis none is known to be safe; an unknown level counts as high."""
@@ -119,7 +121,8 @@ def _same_names(exact: Optional["SearchResult"], error: str) -> Optional["Search
 
 def _hits(results: Sequence[Dict[str, Any]]) -> List[Hit]:
     return [
-        Hit(r["trail_id"], r["match"], r["strength"], r["outcomes"], r.get("risk") or {}, r["trail"], r.get("caveats") or [], r.get("amends"), r.get("amended_by") or [], r.get("last_confirmed_at"), r.get("review_due"))
+        Hit(r["trail_id"], r["match"], r["strength"], r["outcomes"], r.get("risk") or {}, r["trail"], r.get("caveats") or [], r.get("amends"), r.get("amended_by") or [], r.get("last_confirmed_at"), r.get("review_due"),
+            "author" if r.get("last_confirmed_by") == "author" else None)
         for r in results
     ]
 

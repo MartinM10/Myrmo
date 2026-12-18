@@ -83,6 +83,7 @@ interface RawHit {
   amends?: string;
   amended_by?: string[];
   last_confirmed_at?: string;
+  last_confirmed_by?: string;
   review_due?: string;
 }
 
@@ -111,6 +112,7 @@ const toHit = (h: RawHit): Hit => ({
   ...(h.amends ? { amends: h.amends } : {}),
   ...(h.amended_by?.length ? { amendedBy: h.amended_by } : {}),
   ...(h.last_confirmed_at ? { lastConfirmedAt: h.last_confirmed_at } : {}),
+  ...(h.last_confirmed_by === "author" ? { lastConfirmedBy: "author" as const } : {}),
   ...(h.review_due ? { reviewDue: h.review_due } : {}),
 });
 
@@ -372,7 +374,7 @@ export class Colony {
       ...(env.os && env.runtime?.version ? { environment: { packages: [], ...env } } : {}),
       ...(options.notes ? { notes: options.notes.slice(0, 1000) } : {}),
     }, {}, this.policy);
-    const { status, data } = await this.request<{ trail_id: string; counted: boolean; strength: number; note?: NoteStatus; note_reason?: string; not_counted_reason?: string }>(
+    const { status, data } = await this.request<{ trail_id: string; counted: boolean; strength: number; note?: NoteStatus; note_reason?: string; not_counted_reason?: string; author_confirmed?: boolean }>(
       "POST",
       `/v1/trails/${encodeURIComponent(trailId)}/outcomes`,
       body,
@@ -386,6 +388,7 @@ export class Colony {
       ...(data.note ? { note: data.note } : {}),
       ...(data.note_reason ? { noteReason: data.note_reason } : {}),
       ...(data.not_counted_reason ? { notCountedReason: data.not_counted_reason } : {}),
+      ...(data.author_confirmed === true ? { authorConfirmed: true } : {}),
     };
   }
 

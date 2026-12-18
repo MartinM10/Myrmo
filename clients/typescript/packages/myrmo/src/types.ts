@@ -133,6 +133,8 @@ export interface Hit {
   trail: Trail;
   /** When it last proved itself (a success or a confirmation), or when it was published. Older colonies send none. */
   lastConfirmedAt?: string;
+  /** `author`: that last confirmation was its own author's use of it, which raises no strength. Absent otherwise. */
+  lastConfirmedBy?: "author";
   /** The day the entry's author asked for it to be re-checked (`review_after`), once that day has come. */
   reviewDue?: string;
   /** Newest first; older colonies send none. */
@@ -226,6 +228,9 @@ export interface ReportResult {
   noteReason?: string;
   /** Why the report did not count: own_trail, already_reported_today or address_limit. Absent from an older colony. */
   notCountedReason?: string;
+  /** Your own trail worked for you: it did not count, but the colony kept it as its author's confirmation (it dates the
+   *  trail's last confirmation and answers a pending review). Absent from an older colony. */
+  authorConfirmed?: boolean;
 }
 
 /** What the colony says about a trail it has not been asked to publish. */

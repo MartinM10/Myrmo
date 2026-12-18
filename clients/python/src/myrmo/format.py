@@ -131,11 +131,13 @@ def start_here(hits) -> str:
 
 
 def _confirmed_text(hit: Hit) -> str:
-    """" · last confirmed 2026-10-14", so the reader can weigh how old what it reads is; with people's confirmations."""
+    """" · last confirmed 2026-10-14", so the reader can weigh how old what it reads is; with people's confirmations, and
+    "by its author" when that was its author's own use, which vouches less than a colleague's."""
     o = hit.outcomes if isinstance(hit.outcomes, dict) else {}
     people = f" · confirmed by a person {_num(o['confirmed'])}" if o.get("confirmed") else ""
     day = re.match(r"\d{4}-\d{2}-\d{2}", str(hit.last_confirmed_at or ""))
-    return people + (f" · last confirmed {day.group(0)}" if day else "")
+    by = " by its author" if getattr(hit, "last_confirmed_by", None) == "author" else ""
+    return people + (f" · last confirmed {day.group(0)}{by}" if day else "")
 
 
 def _review_line(hit: Hit) -> str:
