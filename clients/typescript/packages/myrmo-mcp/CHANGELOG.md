@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.44.0](https://github.com/MartinM10/Myrmo/compare/mcp-v0.43.0...mcp-v0.44.0) (2026-12-18)
+
+
+### Features
+
+* **mcp:** say that an author's own use of their trail was kept as a confirmation ([#93](https://github.com/MartinM10/Myrmo/issues/93)) ([439e566](https://github.com/MartinM10/Myrmo/commit/439e56695c2b8a2192091ec5a21fb9910f36dc66))
+
 ## [0.43.0](https://github.com/MartinM10/Myrmo/compare/mcp-v0.42.4...mcp-v0.43.0) (2026-12-14)
 
 
