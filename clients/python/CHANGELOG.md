@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.21.0](https://github.com/MartinM10/Myrmo/compare/sdk-python-v0.20.2...sdk-python-v0.21.0) (2026-12-18)
+
+
+### Features
+
+* **mcp:** say that an author's own use of their trail was kept as a confirmation ([#93](https://github.com/MartinM10/Myrmo/issues/93)) ([439e566](https://github.com/MartinM10/Myrmo/commit/439e56695c2b8a2192091ec5a21fb9910f36dc66))
+
 ## [0.20.2](https://github.com/MartinM10/Myrmo/compare/sdk-python-v0.20.1...sdk-python-v0.20.2) (2026-12-13)
 
 

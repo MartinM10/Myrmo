@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.27.0](https://github.com/MartinM10/Myrmo/compare/sdk-js-v0.26.1...sdk-js-v0.27.0) (2026-12-18)
+
+
+### Features
+
+* **mcp:** say that an author's own use of their trail was kept as a confirmation ([#93](https://github.com/MartinM10/Myrmo/issues/93)) ([439e566](https://github.com/MartinM10/Myrmo/commit/439e56695c2b8a2192091ec5a21fb9910f36dc66))
+
 ## [0.26.1](https://github.com/MartinM10/Myrmo/compare/sdk-js-v0.26.0...sdk-js-v0.26.1) (2026-12-13)
 
 
