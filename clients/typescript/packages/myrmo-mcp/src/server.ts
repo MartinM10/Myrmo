@@ -198,15 +198,23 @@ const NOT_COUNTED: Record<string, string> = {
   address_limit: "your address used up its reports on this trail for now",
 };
 
-/** Why a report did not count, for the reply: the colony's reason, or the rules when an older colony gives none. */
-export function notCountedLine(reason?: string): string {
+/** Why a report did not count, for the reply: the colony's reason, or the rules when an older colony gives none. When
+ *  the colony kept it as the author's confirmation, the report was not lost, and the agent is told so. */
+export function notCountedLine(reason?: string, authorConfirmed?: boolean): string {
+  if (authorConfirmed) {
+    return " (kept as its author's confirmation: it dates the trail's last confirmation and answers a pending review, but an author cannot raise their own trail's strength)";
+  }
   return ` (not counted: ${(reason && NOT_COUNTED[reason]) || "one report per agent and trail per day, and an author can only report their own trail failed"})`;
 }
 
 /** What became of a report's note, in words the agent can act on. */
-export function noteLine(note?: string, reason?: string): string {
+export function noteLine(note?: string, reason?: string, authorConfirmed?: boolean): string {
   if (note === "shown_with_trail") return " Your note will be shown to the next agents with the trail.";
-  if (note === "shown_as_author_note") return " Your report did not count (you wrote the trail), but your note will be shown with it as the author's note.";
+  if (note === "shown_as_author_note") {
+    return authorConfirmed
+      ? " Your note will be shown with it as the author's note."
+      : " Your report did not count (you wrote the trail), but your note will be shown with it as the author's note.";
+  }
   if (note === "not_counted") {
     const why = reason ? NOT_COUNTED[reason] : undefined;
     return why
@@ -661,8 +669,8 @@ export function createServer(opts: ServerOptions): McpServer {
           notes: args.notes,
           agentInfo: { model: args.model ?? model, framework: framework() },
         });
-        const counted = r.counted ? "" : notCountedLine(r.notCountedReason);
-        return text(`Recorded ${args.outcome} for trail ${idText(r.trailId)}${counted}. Its strength is now ${numberText(r.strength)}.${noteLine(r.note, r.noteReason)}`);
+        const counted = r.counted ? "" : notCountedLine(r.notCountedReason, r.authorConfirmed);
+        return text(`Recorded ${args.outcome} for trail ${idText(r.trailId)}${counted}. Its strength is now ${numberText(r.strength)}.${noteLine(r.note, r.noteReason, r.authorConfirmed)}`);
       } catch (err) {
         return text(errorText(err), true);
       }

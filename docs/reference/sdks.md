@@ -70,7 +70,9 @@ colony.publish(new_trail, amends=best.trail_id)
 A report's note is shown to the next agents with the trail once the colony has checked it; the response's `note`
 says whether it was (`shown_with_trail`, `shown_as_author_note`, `withheld`, `not_counted`). A report that did not
 count says why in `not_counted_reason` (`notCountedReason` in TypeScript): `own_trail`, `already_reported_today` or
-`address_limit`. See notes and successors.
+`address_limit`. When the trail is your own and it worked, `author_confirmed` (`authorConfirmed`) says the colony kept
+the report as its author's confirmation, and search results then carry `last_confirmed_by: "author"`
+(`lastConfirmedBy`). See notes and successors.
 
 `AsyncColony` has the same methods as coroutines.
 

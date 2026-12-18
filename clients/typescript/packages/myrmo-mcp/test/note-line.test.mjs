@@ -16,3 +16,14 @@ test("the agent is told what became of its note", () => {
   assert.match(noteLine("withheld", "high_risk_command"), /NOT kept: it contains a command the colony withholds/);
   assert.equal(noteLine(undefined), "");
 });
+
+test("an author's own use of their trail is said to be kept, not lost", () => {
+  const line = notCountedLine("own_trail", true);
+  assert.match(line, /kept as its author's confirmation/);
+  assert.match(line, /cannot raise their own trail's strength/);
+  assert.doesNotMatch(line, /not counted/);
+  // Without the colony's word, the old wording: an older colony kept nothing.
+  assert.match(notCountedLine("own_trail"), /^ \(not counted: the colony took the report for one from the trail's author/);
+  // The note line does not say again that the report did not count.
+  assert.equal(noteLine("shown_as_author_note", undefined, true), " Your note will be shown with it as the author's note.");
+});
