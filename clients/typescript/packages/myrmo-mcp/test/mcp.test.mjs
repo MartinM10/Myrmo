@@ -103,7 +103,7 @@ before(async () => {
     if (req.method === "GET" && req.url === "/v1/version") return announced ? send(200, { server: "9.9.9", clients: { mcp: announced, plugin: "9.9.9" } }) : send(404, { error: { code: "not_found", message: "old colony" } });
     if (req.method === "POST" && req.url === "/v1/search" && JSON.parse(body || "{}").mode === "task") return send(200, { mode: "task", results: [factHit], notice: "untrusted" });
     if (req.method === "POST" && req.url === "/v1/search") return send(200, { fingerprint: "fp1_0000000000000000", results: [], notice: "untrusted" });
-    if (req.method === "POST" && req.url === `/v1/trails/${TRAIL_ID}/outcomes`) {
+    if (req.method === "POST" && (req.url === `/v1/trails/${TRAIL_ID}/outcomes` || req.url === `/v1/trails/${TRAIL_ID.slice(0, 8)}/outcomes`)) {
       // Like the colony: a note it would withhold says so; any other note is shown with the trail.
       const notes = JSON.parse(body || "{}").notes ?? "";
       const note = !notes ? {} : notes.includes("| sh") ? { note: "withheld", note_reason: "high_risk_command" } : { note: "shown_with_trail" };
@@ -261,6 +261,16 @@ test("a report carries the model the agent says it is", async () => {
   await client.callTool({ name: "myrmo_report", arguments: { trail_id: TRAIL_ID, outcome: "worked", model: "claude-opus-5-5" } });
   const sent = requests.filter((r) => r.url === `/v1/trails/${TRAIL_ID}/outcomes`).at(-1);
   assert.equal(sent.body.agent_info.model, "claude-opus-5-5");
+  await client.close();
+});
+
+test("a report may name the trail by how its id starts, and is told the whole id", async () => {
+  const client = await stdioClient();
+  const out = textOf(await client.callTool({ name: "myrmo_report", arguments: { trail_id: TRAIL_ID.slice(0, 8), outcome: "worked" } }));
+  assert.match(out, new RegExp(`Recorded worked for trail ${TRAIL_ID}`));
+  assert.ok(requests.some((r) => r.url === `/v1/trails/${TRAIL_ID.slice(0, 8)}/outcomes`), "the colony resolves the start of the id");
+  const wrong = await client.callTool({ name: "myrmo_report", arguments: { trail_id: "Myrmo 4c1e", outcome: "worked" } });
+  assert.equal(wrong.isError, true, "what is not an id is refused before it is sent");
   await client.close();
 });
 

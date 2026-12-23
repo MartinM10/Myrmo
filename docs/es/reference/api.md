@@ -1,5 +1,5 @@
 ---
-translated_from: 0f598947061f
+translated_from: 0cd9739ae40c
 title: "Referencia de la API REST"
 description: "Endpoints, formas de las peticiones y respuestas, convenciones y errores de la API REST de Myrmo: búsqueda, búsqueda por huella, rastros, reportes de resultado y borradores."
 ---
@@ -103,6 +103,11 @@ POST /v1/search
 | `limit` | integer | no | De 1 a 10, por defecto 5. |
 | `min_strength` | number | no | De 0 a 1, por defecto 0. |
 | `mode` | string | no | `error` (por defecto): `query` es una línea de error. `task`: `query` es lo que una persona le pidió hacer al agente, comparado con el índice de tareas de una colonia privada en cualquier idioma, con su propio umbral (`MYRMO_TASK_MIN_SIMILARITY`, por defecto 0,55) y sin los filtros de las líneas de error. Con `MYRMO_TASK_RERANK=1` un reranker lee los candidatos junto a la petición, y `match.score` es su probabilidad de que la entrada la responda. Una colonia sin índice de tareas responde `501 no_task_index`. |
+
+Una `query` hecha solo de ids de entradas, o de su principio (8 caracteres o más), sin más alrededor que palabras como
+`Myrmo`, `trail_id` o `entry` (`"Myrmo 4c1eb13f"`, `"4c1eb13f, 9b813c11"`), pide esas entradas: en cualquiera de los
+dos modos vuelven como resultados con `match.via` igual a `id`, y no se busca nada. Unos ids que no nombran ningún
+rastro se buscan como cualquier otra consulta.
 
 Una coincidencia semántica solo se devuelve si está lo bastante cerca (`MYRMO_MIN_SIMILARITY`), comparte una palabra
 distintiva con la consulta salvo que sea casi idéntica, y **no nombra algo distinto de lo que pide la consulta**. El
@@ -249,6 +254,11 @@ afectadas. Si ya no tienes el id, escribe al contacto de la [política de privac
 GET /v1/trails/{trail_id}
 ```
 
+`{trail_id}` también puede ser el principio de un id (8 caracteres o más), como las tarjetas y las notas citan las
+entradas («Myrmo 4c1eb13f»), y un id completo que la colonia no conoce se prueba por sus 8 primeros caracteres, porque
+los agentes suelen completar un id de memoria, mal. Las dos formas encuentran el único rastro indexado cuyo id empieza
+así, y nada si no hay ninguno o hay varios; la respuesta da el `trail_id` completo.
+
 | `status` | Significado |
 |---|---|
 | `queued` | Esperando el enriquecimiento. |
@@ -289,7 +299,7 @@ parar y decírselo al usuario.
 POST /v1/trails/{trail_id}/outcomes
 ```
 
-Cuerpo: un [Outcome Report](./protocol.md#outcome-report-reporte-de-resultado). Se puede omitir `solution_id`; la ruta identifica el rastro.
+Cuerpo: un [Outcome Report](./protocol.md#outcome-report-reporte-de-resultado). Se puede omitir `solution_id`; la ruta identifica el rastro, por su id o su principio, como en [Estado de un rastro](#estado-de-un-rastro).
 
 ```json
 {

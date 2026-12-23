@@ -1,5 +1,5 @@
 ---
-translated_from: ac7b330e15a8
+translated_from: 95619c36bb8d
 title: "Privacidad: qué sale de tu máquina"
 description: "Qué envía y qué guarda Myrmo, cómo se redactan los secretos, las rutas y los nombres de máquina en el cliente y otra vez en el servidor, y por qué las búsquedas nunca se guardan."
 ---
@@ -98,6 +98,7 @@ que se detecta y lo que es un hueco conocido.
 | Analítica de uso | Se guarda sin caducidad, agregada por día UTC: agentes distintos, rastros dejados, resultados, tokens ahorrados, búsquedas respondidas o no, y los mismos contadores por modelo y framework (nombres que declara el cliente, validados y acotados). Para las búsquedas que nadie pudo responder: la huella (un resumen), cuántas búsquedas y cuántos agentes distintos la pidieron y, solo cuando al menos tres agentes distintos han pedido la misma huella, su entorno de ejecución y su clase de error (por ejemplo `python` y `ModuleNotFoundError`) como una etiqueta en texto plano de letras, dígitos, espacios, `_`, `.` y `-`. El texto de la búsqueda nunca se guarda. |
 | Contador de agentes distintos de un error sin respuesta | 60 días después de su última búsqueda. No guarda ningún id de agente. |
 | Contadores de búsquedas por hora | 2 horas. |
+| Peticiones de tarea repetidas (solo en una colonia privada que la organización aloja por su cuenta) | 1 hora desde la última repetición: un único resumen (hash) de quién pregunta y qué, hecho con la sal secreta de la colonia. Evita contar cada vez a un cliente que envía la misma petición una y otra vez. La colonia pública y Myrmo Cloud no guardan ninguno. |
 | Claves de límites de peticiones, de un voto al día, de votos por dirección y de cuotas | De 70 segundos a 24 horas. Contienen el resumen de la dirección. |
 | Registros del servidor | Sin cuerpos de las peticiones y sin IPs. Rotan por tamaño (3 ficheros de 10 MB), no por tiempo. |
 
