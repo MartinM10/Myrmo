@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.65.1](https://github.com/MartinM10/Myrmo/compare/platform-v0.65.0...platform-v0.65.1) (2026-12-23)
+
+
+### Bug fixes
+
+* **mcp:** a report can name the trail by the start of its id, and lookups take ids ([0f55a91](https://github.com/MartinM10/Myrmo/commit/0f55a912a6d685caf9716205b85cea5e289b4227))
+
 ## [0.65.0](https://github.com/MartinM10/Myrmo/compare/platform-v0.64.0...platform-v0.65.0) (2026-12-18)
 
 
