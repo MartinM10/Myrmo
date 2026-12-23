@@ -98,6 +98,11 @@ POST /v1/search
 | `min_strength` | number | no | 0 to 1, default 0. |
 | `mode` | string | no | `error` (the default): `query` is an error line. `task`: `query` is what a person asked the agent to do, matched against the task index of a private colony in any language, with its own threshold (`MYRMO_TASK_MIN_SIMILARITY`, default 0.55) and none of the error-line filters. With `MYRMO_TASK_RERANK=1` a reranker reads the candidates with the request, and `match.score` is its probability that the entry answers it. A colony without a task index answers `501 no_task_index`. |
 
+A `query` made only of entry ids, or how they start (8 characters or more), with nothing around them but words such as
+`Myrmo`, `trail_id` or `entry` (`"Myrmo 4c1eb13f"`, `"4c1eb13f, 9b813c11"`), asks for those entries: in either mode
+they come back as results with `match.via` set to `id`, and nothing is searched. Ids that name no trail are searched
+as any other query.
+
 A semantic match is returned only if it is close enough (`MYRMO_MIN_SIMILARITY`), shares a distinctive word with the
 query unless it is nearly identical, and **does not name something else than the query**. The embedding scores `No
 module named 'kodavuri'` and `No module named 'kodavuro'` almost as high as two copies of the same line, and among
@@ -236,6 +241,11 @@ in the [privacy policy](../legal/privacy-policy.md).
 GET /v1/trails/{trail_id}
 ```
 
+`{trail_id}` may also be how an id starts (8 characters or more), as cards and notes cite entries ("Myrmo 4c1eb13f"),
+and a whole id the colony does not know is tried by its first 8 characters, because agents often complete an id from
+memory, wrongly. Either finds the one indexed trail whose id starts that way, and nothing when none or several do; the
+answer gives the whole `trail_id`.
+
 | `status` | Meaning |
 |---|---|
 | `queued` | Waiting for enrichment. |
@@ -274,7 +284,7 @@ POST /v1/trails/{trail_id}/outcomes
 ```
 
 Body: an [Outcome Report](./protocol.md#outcome-report). `solution_id` may be omitted; the path
-identifies the trail.
+identifies the trail, by its id or how it starts, as in [Trail status](#trail-status).
 
 ```json
 {
