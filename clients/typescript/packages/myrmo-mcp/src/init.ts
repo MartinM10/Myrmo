@@ -902,7 +902,12 @@ export function refreshFromKit(o: { kit: KitInfo | null; home?: string; env?: No
     }
     if (literal(text, "HOOK") !== hook) continue;
     const config = literal(text, "CONFIG");
-    const r = run(process.execPath, [hook, "--install-plugin", dir, ...(config ? ["--config", config] : [])], { env });
+    // The kit writes into the plugin the node that runs it. That has to be the one the plugin already names: with this
+    // process's, a person with two versions of node would be told to restart Hermes for a plugin that says the same.
+    const args = [hook, "--install-plugin", dir, ...(config ? ["--config", config] : [])];
+    const node = literal(text, "NODE");
+    let r = node && existsSync(node) ? run(node, args, { env }) : null;
+    if (r?.status !== 0) r = run(process.execPath, args, { env });
     let changed = false;
     try {
       changed = JSON.parse(r.stdout || "{}").changed === true;

@@ -1143,6 +1143,9 @@ test("myrmo-mcp kit says when the colony serves no kit, and kit status what is i
   const { fakeKit } = await import("./fake-kit.mjs");
   const dev = await command(["kit", "status"], { MYRMO_KIT_DEV: fakeKit().dir });
   assert.match(dev.out, /a kit in development \(MYRMO_KIT_DEV=/);
+  const same = await command(["kit"], { MYRMO_KIT_DEV: fakeKit().dir });
+  assert.equal(same.status, 0);
+  assert.doesNotMatch(same.out, /Restart your agents/, "the kit it had: nothing new to load");
   assert.equal((await command(["kit", "everything"])).status, 2);
 });
 

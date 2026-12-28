@@ -175,8 +175,8 @@ npx myrmo-mcp@latest kit status    # the version installed and the one the colon
 It goes to `~/.myrmo/kit/`, only if its signature verifies. When it says the colony serves no kit, the colony is the
 public one, a server older than the kit, or your key is not a member's. With a kit installed, the server adds the
 kit's tools and rules for that colony, and `init --worklog` installs the agents' hooks from it. `kit` also brings up to
-date what `init` set up from an older kit: the hooks in `~/.myrmo/hooks` and each Hermes agent's plugin (restart Hermes
-afterwards). `doctor` shows it.
+date what `init` set up from an older kit: the hooks in `~/.myrmo/hooks` and each Hermes agent's plugin (it says so
+when a plugin changed and Hermes has to be restarted). `doctor` shows it.
 
 ## Export
 
