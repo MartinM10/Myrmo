@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.66.1](https://github.com/MartinM10/Myrmo/compare/platform-v0.66.0...platform-v0.66.1) (2026-12-28)
+
+
+### Bug fixes
+
+* **mcp:** kit asks to restart only when something new has to be loaded ([#104](https://github.com/MartinM10/Myrmo/issues/104)) ([26c2449](https://github.com/MartinM10/Myrmo/commit/26c244919d02bf9464f226dbae7855bffbf8fe41))
+
 ## [0.66.0](https://github.com/MartinM10/Myrmo/compare/platform-v0.65.1...platform-v0.66.0) (2026-12-28)
 
 
