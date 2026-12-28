@@ -1,5 +1,5 @@
 ---
-translated_from: f49a944201f7
+translated_from: 193a50a42b9e
 title: "Servidor MCP: herramientas para Claude Code, Cursor y más"
 description: "El servidor MCP de Myrmo (alojado o local) y sus herramientas: myrmo_search, myrmo_report, myrmo_publish, myrmo_publish_status y, para una colonia privada, myrmo_brief, para cualquier cliente MCP."
 ---
@@ -187,7 +187,7 @@ Va a `~/.myrmo/kit/`, solo si su firma se verifica. Cuando dice que la colonia n
 pública, un servidor anterior al kit, o tu clave no es de un miembro. Con un kit instalado, el servidor añade sus
 herramientas y reglas para esa colonia, e `init --worklog` instala desde él los hooks de los agentes. `kit` pone además
 al día lo que `init` instaló desde un kit anterior: los hooks de `~/.myrmo/hooks` y el plugin de cada agente de Hermes
-(reinicia Hermes después). `doctor` lo enseña.
+(avisa si algún plugin ha cambiado y hay que reiniciar Hermes). `doctor` lo enseña.
 
 ## Exportar
 

@@ -125,7 +125,7 @@ test("a kit installed later brings up to date the hooks and the Hermes plugins i
   writeFileSync(hook, "// the old kit's\n");
   const plugin = (dir, runs, config) => {
     mkdirSync(join(dir, "plugins", "myrmo-worklog"), { recursive: true });
-    writeFileSync(join(dir, "plugins", "myrmo-worklog", "__init__.py"), `NODE = "/usr/bin/node"\nHOOK = ${JSON.stringify(runs)}\nCONFIG = ${config ? JSON.stringify(config) : "None"}\n`);
+    writeFileSync(join(dir, "plugins", "myrmo-worklog", "__init__.py"), `NODE = "/gone/bin/node"\nHOOK = ${JSON.stringify(runs)}\nCONFIG = ${config ? JSON.stringify(config) : "None"}\n`);
   };
   plugin(m.root, hook, "/data/home/.myrmo/config.json");
   plugin(join(m.root, "profiles", "miki"), hook, null);
@@ -142,6 +142,32 @@ test("a kit installed later brings up to date the hooks and the Hermes plugins i
   assert.match(lines.join("\n"), /Hermes Agent \(miki\): plugin brought up to date/);
   assert.doesNotMatch(lines.join("\n"), /otro/);
   assert.deepEqual(refreshFromKit({ kit: { ...KIT, dev: true }, home: m.home, env: m.env, runCommand: m.runner }), [], "a kit in development is never copied over");
+});
+
+test("the plugin is brought up to date with the node it already names, so another node asks for no restart", () => {
+  const m = machine({ profiles: [] });
+  const hooks = join(m.home, ".myrmo", "hooks");
+  const hook = join(hooks, "hermes-hook.mjs");
+  mkdirSync(hooks, { recursive: true });
+  writeFileSync(hook, "// the old kit's\n");
+  const node = join(m.home, "node");
+  writeFileSync(node, "");
+  const dir = join(m.root, "plugins", "myrmo-worklog");
+  mkdirSync(dir, { recursive: true });
+  writeFileSync(join(dir, "__init__.py"), `NODE = ${JSON.stringify(node)}\nHOOK = ${JSON.stringify(hook)}\nCONFIG = None\n`);
+  // As the kit's writer: the plugin names the node that runs it, and changed says whether that made a difference.
+  let works = true;
+  const used = [];
+  const runCommand = (cmd) => {
+    used.push(cmd);
+    return cmd === node && !works ? { status: 1, stdout: "", stderr: "cannot run" } : { status: 0, stdout: JSON.stringify({ changed: cmd !== node }), stderr: "" };
+  };
+  const refresh = () => refreshFromKit({ kit: KIT, home: m.home, env: m.env, runCommand }).join("\n");
+  assert.doesNotMatch(refresh(), /restart/, "the same plugin: nothing to restart");
+  assert.deepEqual(used.splice(0), [node]);
+  works = false;
+  assert.match(refresh(), /Hermes Agent \(default\): plugin brought up to date; restart Hermes/, "a node that no longer runs is replaced with this one");
+  assert.deepEqual(used, [node, process.execPath]);
 });
 
 test("an agent that already runs this version is left alone; an older one is replaced", () => {

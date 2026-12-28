@@ -281,11 +281,13 @@ if (args[0] === "kit") {
     if (offered && kit?.version !== offered && !kit?.dev) console.log(tx("Install it with: npx myrmo-mcp@latest kit", "Instálalo con: npx myrmo-mcp@latest kit"));
     process.exit(0);
   }
+  const before = (await findKit())?.version;
   const kit = await installFromColony({ url: colonyUrl, key: colonyKey, client: `myrmo-mcp/${VERSION}` }, (l) => console.log(l));
   // What init set up from an older kit (the hooks of Cline, Gemini CLI, Antigravity and Hermes Agent) is brought up to date.
   const { refreshFromKit } = await import("./init.js");
   for (const line of refreshFromKit({ kit })) console.log(line);
-  if (kit) console.log(tx("Restart your agents so they load it.", "Reinicia tus agentes para que lo carguen."));
+  // Agents load the kit when they start, so a restart is only worth asking for when this one is new here.
+  if (kit && kit.version !== before) console.log(tx("Restart your agents so they load it.", "Reinicia tus agentes para que lo carguen."));
   process.exit(kit ? 0 : 1);
 }
 
