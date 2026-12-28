@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.22.0](https://github.com/MartinM10/Myrmo/compare/sdk-python-v0.21.0...sdk-python-v0.22.0) (2026-12-28)
+
+
+### Features
+
+* **mcp:** an error that keeps going unanswered says so, and its fix is always worth publishing ([7ca8ae5](https://github.com/MartinM10/Myrmo/commit/7ca8ae52b1b417cb7db62c98adfd52886b1e94f6))
+
+
+### Bug fixes
+
+* **redact:** catch credentials given in a sentence, and Discord and Telegram bot tokens ([7ca8ae5](https://github.com/MartinM10/Myrmo/commit/7ca8ae52b1b417cb7db62c98adfd52886b1e94f6))
+
 ## [0.21.0](https://github.com/MartinM10/Myrmo/compare/sdk-python-v0.20.2...sdk-python-v0.21.0) (2026-12-18)
 
 
