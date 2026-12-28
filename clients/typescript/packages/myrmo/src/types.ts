@@ -151,6 +151,12 @@ export interface SearchResult {
   notice: string;
   /** Where the answer came from: the local cache, the cacheable fingerprint endpoint, or semantic search. */
   source: "cache" | "fingerprint" | "search";
+  /**
+   * An organisation's colony with no answer: on how many earlier days of the last 30 the same error went
+   * unanswered there. An error
+   * that keeps coming back is worth writing down even when it was quick to solve.
+   */
+  unansweredDays?: number;
 }
 
 export interface SearchQuery {

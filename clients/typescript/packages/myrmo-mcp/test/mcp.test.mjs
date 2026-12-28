@@ -20,6 +20,7 @@ import { fingerprint2 } from "myrmo";
 const sandbox = mkdtempSync(join(tmpdir(), "myrmo-mcp-agent-"));
 const ENTRY = fileURLToPath(new URL("../dist/index.js", import.meta.url));
 const KNOWN_FP = fingerprint2("ModuleNotFoundError: No module named 'distutils'");
+const RECURRING = "Error: connect ECONNREFUSED 127.0.0.1:5432 while running the billing migrations";
 const TRAIL_ID = "3f2b8c1e-9a4d-4e2f-8b1a-2c3d4e5f6a7b";
 const requests = [];
 const PENDING = "a".repeat(32);
@@ -102,6 +103,8 @@ before(async () => {
     }
     if (req.method === "GET" && req.url === "/v1/version") return announced ? send(200, { server: "9.9.9", clients: { mcp: announced, plugin: "9.9.9" } }) : send(404, { error: { code: "not_found", message: "old colony" } });
     if (req.method === "POST" && req.url === "/v1/search" && JSON.parse(body || "{}").mode === "task") return send(200, { mode: "task", results: [factHit], notice: "untrusted" });
+    // The colony's own fingerprint of the line, as it answers an error that keeps coming back unanswered.
+    if (req.method === "POST" && req.url === "/v1/search" && JSON.parse(body || "{}").query === RECURRING) return send(200, { fingerprint: fingerprint2(RECURRING), results: [], notice: "untrusted", unanswered_days: 4 });
     if (req.method === "POST" && req.url === "/v1/search") return send(200, { fingerprint: "fp1_0000000000000000", results: [], notice: "untrusted" });
     if (req.method === "POST" && (req.url === `/v1/trails/${TRAIL_ID}/outcomes` || req.url === `/v1/trails/${TRAIL_ID.slice(0, 8)}/outcomes`)) {
       // Like the colony: a note it would withhold says so; any other note is shown with the trail.
@@ -343,6 +346,23 @@ test("publish refuses fixes that took no failed attempt, but accepts one", async
   const before = published();
   await client.callTool({ name: "myrmo_publish", arguments: { trail: { ...trail, effort: { failed_attempts: 1 } } } });
   assert.equal(published(), before + 1, "the default threshold is one failed attempt");
+  await client.close();
+});
+
+test("an error that keeps coming back unanswered: the search says so, and its fix needs no failed attempt", async () => {
+  const client = await stdioClient("ask", { answer: async () => ({ action: "accept", content: { publish: true } }) });
+  const quick = { ...trail, problem: { ...trail.problem, error_type: "Error", error_message: RECURRING }, effort: { failed_attempts: 0 } };
+  // Before the search said anything, a quick fix is refused as always.
+  assert.match(textOf(await client.callTool({ name: "myrmo_publish", arguments: { trail: quick } })), /Not published/);
+  const out = textOf(await client.callTool({ name: "myrmo_search", arguments: { error: RECURRING } }));
+  assert.match(out, /went unanswered here on 4 earlier days/);
+  assert.match(out, /even if it took no failed attempt/);
+  const before = published();
+  await client.callTool({ name: "myrmo_publish", arguments: { trail: quick } });
+  assert.equal(published(), before + 1);
+  // Another quick fix is still refused.
+  const other = { ...quick, problem: { ...quick.problem, error_message: "Error: another line nobody asked about" } };
+  assert.match(textOf(await client.callTool({ name: "myrmo_publish", arguments: { trail: other } })), /Not published/);
   await client.close();
 });
 

@@ -251,6 +251,14 @@ def attempts_phrase(n: int) -> str:
 def format_result(result: SearchResult, include_high_risk: bool = False, max_trails: int = 3, min_failed_attempts: Optional[int] = None) -> str:
     """`min_failed_attempts` is for the hint after a search with no match; default: the configured minimum."""
     hits = result.hits[:max_trails]
+    days = result.raw.get("unanswered_days")
+    if not hits and isinstance(days, int) and not isinstance(days, bool) and days > 0:
+        # An organisation's colony says on how many earlier days the same error went unanswered.
+        earlier = "1 earlier day" if days == 1 else "%d earlier days" % min(days, 999)
+        return (
+            f"No trail in the Myrmo colony matches this error yet (fingerprint {_safe_fingerprint(result.fingerprint)}).\n"
+            f"It keeps coming back: it also went unanswered here on {earlier} of the last 30, and nobody wrote the fix down. Carry on without it; searching again for the same line will not help. Once you solve it and verify the fix, publish it (the user approves what is sent), even if it took no failed attempt."
+        )
     if not hits:
         return (
             f"No trail in the Myrmo colony matches this error yet (fingerprint {_safe_fingerprint(result.fingerprint)}).\n"

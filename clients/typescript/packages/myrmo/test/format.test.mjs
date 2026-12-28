@@ -243,3 +243,13 @@ test("the risk line says it covers the listed commands only", () => {
   const flagged = render(hit({ risk: { level: "medium", flags: [{ command_index: 0, level: "medium", flag: "f", detail: "d" }] } }));
   assert.match(flagged, /^Risk: This covers the listed commands only/m);
 });
+
+test("no answer for an error that keeps coming back says so, one day or many", () => {
+  const none = (before) => formatResult({ fingerprint: "fp2_3927a18f5b14a126", hits: [], notice: "untrusted", source: "search", ...(before === undefined ? {} : { unansweredDays: before }) });
+  assert.match(none(undefined), /publishing is optional/);
+  assert.match(none(0), /publishing is optional/);
+  assert.match(none(1), /on 1 earlier day of the last 30/);
+  assert.match(none(12), /on 12 earlier days/);
+  assert.match(none(12), /even if it took no failed attempt/);
+  assert.match(none(1.5), /publishing is optional/, "only a whole number is a count");
+});

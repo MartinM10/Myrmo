@@ -346,14 +346,18 @@ export class Colony {
     const key = `search:${fp}:${JSON.stringify(environment)}`;
     const cached = this.cached(key);
     if (cached) return cached;
-    const { data } = await this.request<{ fingerprint: string; results: RawHit[]; notice: string }>("POST", "/v1/search", {
+    const { data } = await this.request<{ fingerprint: string; results: RawHit[]; notice: string; unanswered_days?: number }>("POST", "/v1/search", {
       query: error,
       ...(errorType ? { error_type: errorType } : {}),
       environment,
       limit: query.limit ?? 3,
       min_strength: query.minStrength ?? 0,
     }, query.model ? { "x-myrmo-model": query.model } : undefined, true);
-    const value: SearchResult = withVersionWarnings({ fingerprint: data.fingerprint, hits: data.results.map(toHit), notice: data.notice, source: "search" }, mine);
+    const days = Number(data.unanswered_days);
+    const value: SearchResult = withVersionWarnings({
+      fingerprint: data.fingerprint, hits: data.results.map(toHit), notice: data.notice, source: "search",
+      ...(Number.isInteger(days) && days > 0 ? { unansweredDays: days } : {}),
+    }, mine);
     this.remember(key, value);
     return value;
   }

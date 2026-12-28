@@ -1278,5 +1278,130 @@
     "kinds": {
       "password_assignment": 1
     }
+  },
+  {
+    "input": "the bot logs in with MEXAMPLEexampleEXAMPLEexam.EXAMPL.exampleEXAMPLEexampleEXAMPLEexam and stops",
+    "output": "the bot logs in with <redacted:api_key> and stops",
+    "kinds": {
+      "api_key": 1
+    }
+  },
+  {
+    "input": "curl telegram bot 123456789:AAEXAMPLEexampleEXAMPLEexampleEXAMPL",
+    "output": "curl telegram bot <redacted:api_key>",
+    "kinds": {
+      "api_key": 1
+    }
+  },
+  {
+    "input": "apikey de staging q7R!x2Lm9#Vt4Zp8Kw no funciona",
+    "output": "apikey de staging <redacted:secret> no funciona",
+    "kinds": {
+      "password_assignment": 1
+    }
+  },
+  {
+    "input": "usa la api key del tiempo, es 9f3a7c1e5b8d2f6a4c0e9b7d1f3a5c8e",
+    "output": "usa la api key del tiempo, es <redacted:secret>",
+    "kinds": {
+      "password_assignment": 1
+    }
+  },
+  {
+    "input": "the API key for the test account is `Zx81kQ0vB7mN3tY6uR2wLp5s`.",
+    "output": "the API key for the test account is `<redacted:secret>`.",
+    "kinds": {
+      "password_assignment": 1
+    }
+  },
+  {
+    "input": "token nuevo: Zx81kQ0vB7mN3tY6uR2wLp5s",
+    "output": "token nuevo: <redacted:secret>",
+    "kinds": {
+      "password_assignment": 1
+    }
+  },
+  {
+    "input": "la contraseña es Verano2031!",
+    "output": "la contraseña es <redacted:secret>!",
+    "kinds": {
+      "password_assignment": 1
+    }
+  },
+  {
+    "input": "contraseña: Verano2031 para entrar",
+    "output": "contraseña: <redacted:secret> para entrar",
+    "kinds": {
+      "password_assignment": 1
+    }
+  },
+  {
+    "input": "clave:Verano2031",
+    "output": "clave:<redacted:secret>",
+    "kinds": {
+      "password_assignment": 1
+    }
+  },
+  {
+    "input": "the password is Winter2031 for the demo",
+    "output": "the password is <redacted:secret> for the demo",
+    "kinds": {
+      "password_assignment": 1
+    }
+  },
+  {
+    "input": "token expired in AccessTokenValidator2ForOAuth2Clients",
+    "output": "token expired in AccessTokenValidator2ForOAuth2Clients",
+    "kinds": {}
+  },
+  {
+    "input": "api key rejected by pod api-7d9f8b6c5d-x2k4q",
+    "output": "api key rejected by pod api-7d9f8b6c5d-x2k4q",
+    "kinds": {}
+  },
+  {
+    "input": "token check fails since commit 9f3a7c1e5b8d2f6a4c0e9b7d1f3a5c8e9f3a7c1e",
+    "output": "token check fails since commit 9f3a7c1e5b8d2f6a4c0e9b7d1f3a5c8e9f3a7c1e",
+    "kinds": {}
+  },
+  {
+    "input": "access denied reading node_modules/next@15.1.0/dist/server2.js",
+    "output": "access denied reading node_modules/next@15.1.0/dist/server2.js",
+    "kinds": {}
+  },
+  {
+    "input": "password authentication uses SCRAM-SHA-256-PLUS",
+    "output": "password authentication uses SCRAM-SHA-256-PLUS",
+    "kinds": {}
+  },
+  {
+    "input": "the primary key 550e8400-e29b-41d4-a716-446655440000 is duplicated",
+    "output": "the primary key 550e8400-e29b-41d4-a716-446655440000 is duplicated",
+    "kinds": {}
+  },
+  {
+    "input": "la clave es reiniciar el servicio",
+    "output": "la clave es reiniciar el servicio",
+    "kinds": {}
+  },
+  {
+    "input": "api wheel cp311-cp311-manylinux2014_x86_64.whl",
+    "output": "api wheel cp311-cp311-manylinux2014_x86_64.whl",
+    "kinds": {}
+  },
+  {
+    "input": "token limit exceeded for claude-opus-4-20250514",
+    "output": "token limit exceeded for claude-opus-4-20250514",
+    "kinds": {}
+  },
+  {
+    "input": "de quien es la clave de la maquina 87",
+    "output": "de quien es la clave de la maquina 87",
+    "kinds": {}
+  },
+  {
+    "input": "-v \"$PWD:/repo\" tools/lint:v1.20.0@sha256:9f3a7c1e5b8d2f6a4c0e9b7d1f3a5c8e run",
+    "output": "-v \"$PWD:/repo\" tools/lint:v1.20.0@sha256:9f3a7c1e5b8d2f6a4c0e9b7d1f3a5c8e run",
+    "kinds": {}
   }
 ]

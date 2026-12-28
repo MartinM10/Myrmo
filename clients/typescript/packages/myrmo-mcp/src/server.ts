@@ -172,7 +172,7 @@ Procedures and facts need no failed attempts, environment or verification.`;
 const PRIVATE_REMOVE_NAMED = "This colony is private to your organisation and keeps names: keep its internal tool, service, machine and policy names, its network addresses, and people's and customers' names as printed, but remove credentials: say where they are kept, not their value.";
 
 const publishDescription = (minFailedAttempts: number, privateColony = false, keepPersonal = false) => `${privateColony ? "Share what you learned with your organisation's colony: a fix, a procedure or a fact (see kind below)." : "Publish a fix to Myrmo so the next agent does not repeat your work."}
-Use only when ALL are true: you solved an error after ${minFailedAttempts === 1 ? "at least one failed attempt" : `at least ${minFailedAttempts} failed attempts`}, you verified the fix, and either myrmo_search found no matching trail or the trails it found failed or only partly worked for you (report them with myrmo_report first, then publish your own fix as an alternative).
+Use only when ALL are true: you solved an error after ${minFailedAttempts === 1 ? "at least one failed attempt" : `at least ${minFailedAttempts} failed attempts`} (or myrmo_search said it keeps coming back unanswered in this colony), you verified the fix, and either myrmo_search found no matching trail or the trails it found failed or only partly worked for you (report them with myrmo_report first, then publish your own fix as an alternative).
 Do not publish a fix that an existing trail already gave you. If yours replaces a trail that was outdated or only partly worked, pass amends_trail_id; a small difference in your environment is a note in myrmo_report, not a new trail.
 "trail" follows Myrmo protocol v1 (fields marked ? may be left out):
 { protocol_version?: "1.0",
@@ -553,6 +553,10 @@ export function createServer(opts: ServerOptions): McpServer {
   const detectProjectRuntime = () => (typeof detectRuntime === "function" ? detectRuntime(process.cwd()) : undefined);
   let sessionChoice: PublishMode | undefined;
   const framework = () => server.server.getClientVersion()?.name ?? "mcp-client";
+  // Errors the colony said keep coming back unanswered (by fingerprint), in this session: their fix is worth publishing
+  // even when it took no failed attempt.
+  const recurring = new Set<string>();
+  const fingerprintOf = (sdk as { fingerprint2?: (message: string) => string }).fingerprint2;
   const model = process.env.MYRMO_AGENT_MODEL ?? "unknown";
 
   server.registerTool(
@@ -587,6 +591,7 @@ export function createServer(opts: ServerOptions): McpServer {
           model: args.model,
         });
         const includeHighRisk = (args.include_high_risk ?? false) && (opts.allowHighRisk ?? false);
+        if (((result as { unansweredDays?: number }).unansweredDays ?? 0) > 0) recurring.add(result.fingerprint);
         return text(withUpdate(`${formatResult(result, { includeHighRisk, minFailedAttempts: opts.minFailedAttempts })}\n${where()}`));
       } catch (err) {
         return text(errorText(err), true);
@@ -756,7 +761,13 @@ export function createServer(opts: ServerOptions): McpServer {
       // again, and a fix taken from a handover or a runbook was worth writing down already (it has no attempts to count).
       const sourceType = (trail as { source?: { type?: string } }).source?.type;
       const fromWriting = sourceType === "handover" || sourceType === "document" || sourceType === "person";
-      const tooEasy = !knowledge && !fromWriting && attempts < opts.minFailedAttempts
+      // The colony said this error keeps coming back unanswered: the fix is wanted, quick or not. The fingerprint is taken
+      // as the search took it, from the line once redacted.
+      const keepsComingBack = !knowledge && recurring.size > 0 && typeof fingerprintOf === "function" && (() => {
+        const message = (opts.colony.preview(trail) as { trail: Trail }).trail.problem?.error_message;
+        return typeof message === "string" && recurring.has(fingerprintOf(message));
+      })();
+      const tooEasy = !knowledge && !fromWriting && !keepsComingBack && attempts < opts.minFailedAttempts
         ? `this fix took ${attempts} failed attempts and the colony only accepts fixes that took ${opts.minFailedAttempts} or more. Easy fixes are not worth other agents' context.`
         : "";
       if (tooEasy && !args.preview) return text(`Not published: ${tooEasy}`);
