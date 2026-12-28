@@ -146,6 +146,117 @@ const expandsVariable = (name: string): boolean => name.startsWith("$") && name.
 const PROSE_WORDS = new Set(["after", "before", "when", "then", "that", "this", "these", "those", "with", "without", "from", "into", "once", "until", "while", "where", "which", "what", "also", "only", "must", "should", "will", "would", "could", "have", "been", "does", "here", "there", "they", "them", "your", "every", "each", "never", "always", "cannot", "para", "pero", "como", "cuando", "antes", "desde", "hasta", "tras", "sobre", "este", "esta", "esto", "nunca", "siempre", "debe", "puede", "solo"]);
 const proseAfterColon = (m: string[]) => /:[ \t]+$/.test(m[1]) && !m[2] && PROSE_WORDS.has(m[3].toLowerCase());
 const assignment: Replacer = (m) => (expandsVariable(m[1]) || isReference(m[3]) || proseAfterColon(m) ? null : m[1] + m[2] + full("secret"));
+// A credential given in a sentence, with no `name =` in front of it: "use the api key for staging abc...", "la
+// contraseña es ...". No pattern says where the value is, so the words after the name are looked at one by one, and
+// only one that looks random is redacted: "token expired in AccessTokenValidator2" stays as it is.
+const SPOKEN_NAMES = new Set(["password", "passwd", "pwd", "passphrase", "contraseña", "contraseñas", "contrasena", "clave", "claves", "llave", "apikey", "api-key", "api_key", "token", "tokens", "secret", "secreto", "credential", "credentials", "credencial", "credenciales"]);
+const SPOKEN_PASSWORDS = new Set(["password", "passwd", "pwd", "passphrase", "contraseña", "contrasena", "clave"]);
+// `key` is a name only after one of these: "api key", not "primary key".
+const SPOKEN_KEY_OF = new Set(["api", "access", "secret", "private", "auth"]);
+const SPOKEN_LINKS = new Set(["", "es", "is", "son", "are", "=", "->"]);
+// What comes after one of these is an identifier, however random it looks.
+const SPOKEN_IDS = new Set(["commit", "sha", "sha1", "sha256", "digest", "hash", "checksum", "revision", "image", "id", "uuid", "trace", "request", "pod"]);
+const SPOKEN_WINDOW = 6;
+const OPEN = "'\"`([{*¿¡";
+const CLOSE = "'\"`)]}*.,;:!?=";
+
+const trimStart = (text: string, chars: string): string => {
+  let i = 0;
+  while (i < text.length && chars.includes(text[i]!)) i++;
+  return text.slice(i);
+};
+const trimEnd = (text: string, chars: string): string => {
+  let i = text.length;
+  while (i > 0 && chars.includes(text[i - 1]!)) i--;
+  return text.slice(0, i);
+};
+const spokenName = (word: string, previous: string): boolean =>
+  SPOKEN_NAMES.has(word) || ((word === "key" || word === "keys") && SPOKEN_KEY_OF.has(previous));
+
+/** 1 lower case, 2 upper case, 3 digit, 4 a symbol that names and paths do not have, 0 anything else. */
+const charClass = (c: string): number =>
+  c >= "a" && c <= "z" ? 1 : c >= "A" && c <= "Z" ? 2 : c >= "0" && c <= "9" ? 3 : "!$%^&*+=~#?|".includes(c) ? 4 : 0;
+
+const canBeValue = (value: string): boolean =>
+  /^[!-;=?-~]+$/.test(value) && !value.includes("://") && !isReference(value);
+
+/**
+ * Whether a word is random enough to be a key: it changes between letters, digits and symbols far more often than a
+ * name, a version or a path does. `direct`: nothing but "is" stands between the name and the word.
+ */
+const looksLikeKey = (value: string, direct: boolean): boolean => {
+  if (value.length < 16 || value.includes("sha256:") || !canBeValue(value)) return false;
+  const classes = [...value].map(charClass);
+  const has = (k: number) => classes.includes(k);
+  // `api-7d9f8b6c5d-x2k4q` is a pod.
+  if (!has(3) || !(has(1) || has(2)) || (!direct && !has(2) && !has(4) && value.includes("-"))) return false;
+  let changes = 0;
+  for (let i = 1; i < classes.length; i++) {
+    const [a, b] = [classes[i - 1]!, classes[i]!];
+    // An upper case letter followed by a lower case one is how any CamelCase word goes on.
+    if (a !== b && a !== 0 && b !== 0 && !(a === 2 && b === 1)) changes++;
+  }
+  return changes * 4 >= classes.filter((k) => k !== 0).length;
+};
+
+/** A password a person chose, `Verano2031!`: only right after "the password is". */
+const looksChosen = (value: string): boolean => {
+  const classes = [...value].map(charClass);
+  const has = (k: number) => classes.includes(k);
+  return value.length >= 8 && canBeValue(value) && has(3) && ((has(1) && has(2)) || (has(4) && (has(1) || has(2))));
+};
+
+const spoken = (m: string[]): string | null => {
+  let out = "";
+  let found = false;
+  let left = 0;
+  let [direct, linked, password] = [false, false, false];
+  let previous = "";
+  for (const piece of m[0]!.match(/[^ \t]*[ \t]|[^ \t]+$/g) ?? []) {
+    const word = trimEnd(piece, " \t");
+    if (!word) {
+      out += piece;
+      continue;
+    }
+    const opened = trimStart(word, OPEN);
+    const core = trimEnd(opened, CLOSE);
+    const tail = opened.slice(core.length);
+    const lower = core.toLowerCase();
+    let value = "";
+    // `clave:VALUE`, in one word.
+    const at = core.search(/[:=]/);
+    const name = at < 0 ? "" : trimEnd(core.slice(0, at), CLOSE).toLowerCase();
+    if (at >= 0 && spokenName(name, previous)) {
+      const given = trimStart(core.slice(at + 1), OPEN);
+      if (looksLikeKey(given, true) || (SPOKEN_PASSWORDS.has(name) && looksChosen(given))) value = given;
+      left = SPOKEN_WINDOW;
+      direct = linked = password = false;
+    } else if (spokenName(lower, previous)) {
+      left = SPOKEN_WINDOW;
+      direct = true;
+      linked = /[:=]/.test(tail);
+      password = SPOKEN_PASSWORDS.has(lower);
+    } else if (left > 0) {
+      left--;
+      if (SPOKEN_LINKS.has(lower)) {
+        linked = true;
+      } else {
+        if (!SPOKEN_IDS.has(previous) && (looksLikeKey(core, direct) || (password && direct && linked && looksChosen(core)))) value = core;
+        direct = false;
+      }
+    }
+    if (value) {
+      const end = word.length - tail.length; // `value` ends where `core` does
+      out += piece.slice(0, end - value.length) + full("secret") + piece.slice(end);
+      found = true;
+    } else {
+      out += piece;
+    }
+    previous = lower;
+  }
+  return found ? out : null;
+};
+
 /** Replaces the value group with `<redacted:secret>`, keeping every group before and after it. */
 const valueOnly = (valueGroup: number): Replacer => (m) =>
   isReference(m[valueGroup])
@@ -175,6 +286,8 @@ const RULES: Rule[] = [
   r("api_key", String.raw`\bgh[pousr]_[A-Za-z0-9]{30,}|\bgithub_pat_[A-Za-z0-9_]{22,}`, "", fixed("api_key")),
   r("api_key", String.raw`\bglpat-[A-Za-z0-9_\-]{20,}`, "", fixed("api_key")),
   r("api_key", String.raw`\bxox[abprs]-[A-Za-z0-9\-]{10,}|\bxapp-[A-Za-z0-9\-]{10,}`, "", fixed("api_key")),
+  // Discord bot tokens (the bot's id in Base64, a timestamp and a signature) and Telegram bot tokens.
+  r("api_key", String.raw`\b[MNO][A-Za-z0-9_\-]{23,27}\.[A-Za-z0-9_\-]{6}\.[A-Za-z0-9_\-]{27,}|\b[0-9]{8,10}:AA[A-Za-z0-9_\-]{33,}`, "", fixed("api_key")),
   r("api_key", String.raw`\bAIza[0-9A-Za-z_\-]{35}`, "", fixed("api_key")),
   r("api_key", String.raw`\b[rs]k_(?:live|test)_[A-Za-z0-9]{20,}`, "", fixed("api_key")),
   r("api_key", String.raw`\bmyk_[0-9a-f]{64}\b`, "", fixed("api_key")),
@@ -219,6 +332,8 @@ const RULES: Rule[] = [
   r("password_assignment", String.raw`(\$?\b[\w.\-]{0,64}(?:${NAMES_STRONG})[\w.\-]{0,64}['\x22]?[ \t]*[=:][ \t]*)(['\x22]?)([^\s'\x22,;<>]{4,})`, "i", assignment),
   r("password_assignment", String.raw`(\$?\b[\w.\-]{0,64}(?:${NAMES_WEAK})[\w.\-]{0,64}['\x22]?[ \t]*[=:][ \t]*)(['\x22]?)([^\s'\x22,;<>]{12,})`, "i", assignment),
   r("password_assignment", String.raw`((?:^|\s)--?(?:${CLI_NAMES})(?:=|[ \t]+))(['\x22]?)([^\s'\x22<>\-][^\s'\x22<>]{2,})`, "i", assignment),
+  // A credential in a sentence.
+  r("password_assignment", String.raw`(?:passw|passphrase|pwd|contrase|clave|llave|credenc|credent|secret|token|api|access|auth|private)[^\r\n]*`, "i", spoken),
   // Personal data.
   r("email", String.raw`\b[A-Za-z0-9._%+\-]{1,64}@[A-Za-z0-9.\-]{1,255}\.[A-Za-z]{2,}\b`, "", ([m]) => (m.startsWith("git@") ? null : full("email"))),
   r("ip", String.raw`\b(?:[0-9]{1,3}\.){3}[0-9]{1,3}\b`, "", ip),

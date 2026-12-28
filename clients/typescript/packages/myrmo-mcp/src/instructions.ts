@@ -31,7 +31,7 @@ REPORT WHAT HAPPENED
 After you relied on a procedure, a fact or a fix, call myrmo_report once: worked, partially_worked, failed (it was wrong or out of date: say what changed in the notes) or not_applicable. The next agents see your note with the entry. Failures matter most: they are how outdated knowledge loses strength.
 
 WHAT TO SHARE (myrmo_publish, with "kind")
-- kind "fix": you solved an error after ${attempts} and verified it, and no trail gave you the fix.
+- kind "fix": you solved an error after ${attempts} and verified it, and no trail gave you the fix. When myrmo_search says the error keeps coming back unanswered in this colony, publish its fix even if it took no failed attempt.
 - kind "procedure": you completed a multi-step task the organisation will repeat (a deployment, a migration, granting access) and Myrmo had no procedure for it, or its procedure was wrong (then publish the corrected one with amends_trail_id set to the old one). Steps in order, the pitfalls you hit in problem.failed_approaches.
 - kind "fact": you found out something about the organisation's systems an agent needs and could not guess (which machine or service does what, where something is configured, a rule that is not written in the code).
 Always say in problem.task_context when it applies, in the words a person would use to ask for that task: that is how it is found. Use preview: true to check the payload first.

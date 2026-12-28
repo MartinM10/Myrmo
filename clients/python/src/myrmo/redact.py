@@ -113,6 +113,118 @@ def _authorization(m: re.Match) -> Optional[str]:
     return m.group(1) + scheme + _full("auth_header")
 
 
+# A credential given in a sentence, with no `name =` in front of it: "use the api key for staging abc...", "la
+# contraseña es ...". No pattern says where the value is, so the words after the name are looked at one by one, and
+# only one that looks random is redacted: "token expired in AccessTokenValidator2" stays as it is.
+_SPOKEN_NAMES = {
+    "password", "passwd", "pwd", "passphrase", "contraseña", "contraseñas", "contrasena", "clave", "claves", "llave",
+    "apikey", "api-key", "api_key", "token", "tokens", "secret", "secreto", "credential", "credentials", "credencial",
+    "credenciales",
+}
+_SPOKEN_PASSWORDS = {"password", "passwd", "pwd", "passphrase", "contraseña", "contrasena", "clave"}
+# `key` is a name only after one of these: "api key", not "primary key".
+_SPOKEN_KEY_OF = {"api", "access", "secret", "private", "auth"}
+_SPOKEN_LINKS = {"", "es", "is", "son", "are", "=", "->"}
+# What comes after one of these is an identifier, however random it looks.
+_SPOKEN_IDS = {
+    "commit", "sha", "sha1", "sha256", "digest", "hash", "checksum", "revision", "image", "id", "uuid", "trace",
+    "request", "pod",
+}
+_SPOKEN_WINDOW = 6
+_OPEN = "'\"`([{*¿¡"
+_CLOSE = "'\"`)]}*.,;:!?="
+
+
+def _spoken_name(word: str, previous: str) -> bool:
+    return word in _SPOKEN_NAMES or (word in ("key", "keys") and previous in _SPOKEN_KEY_OF)
+
+
+def _char_class(c: str) -> int:
+    """1 lower case, 2 upper case, 3 digit, 4 a symbol that names and paths do not have, 0 anything else."""
+    if "a" <= c <= "z":
+        return 1
+    if "A" <= c <= "Z":
+        return 2
+    if "0" <= c <= "9":
+        return 3
+    return 4 if c in "!$%^&*+=~#?|" else 0
+
+
+def _can_be_value(value: str) -> bool:
+    return bool(re.fullmatch(r"[!-;=?-~]+", value)) and "://" not in value and not _is_reference(value)
+
+
+def _looks_like_key(value: str, direct: bool) -> bool:
+    """Whether a word is random enough to be a key: it changes between letters, digits and symbols far more often than
+    a name, a version or a path does. `direct`: nothing but "is" stands between the name and the word."""
+    if len(value) < 16 or "sha256:" in value or not _can_be_value(value):
+        return False
+    classes = [_char_class(c) for c in value]
+    if 3 not in classes or not (1 in classes or 2 in classes):
+        return False
+    if not direct and 2 not in classes and 4 not in classes and "-" in value:
+        return False  # `api-7d9f8b6c5d-x2k4q` is a pod
+    # An upper case letter followed by a lower case one is how any CamelCase word goes on.
+    changes = sum(a != b and a != 0 and b != 0 and not (a == 2 and b == 1) for a, b in zip(classes, classes[1:]))
+    return changes * 4 >= sum(k != 0 for k in classes)
+
+
+def _looks_chosen(value: str) -> bool:
+    """A password a person chose, `Verano2031!`: only right after "the password is"."""
+    has = {_char_class(c) for c in value}
+    return len(value) >= 8 and _can_be_value(value) and 3 in has and ({1, 2} <= has or (4 in has and bool(has & {1, 2})))
+
+
+def _spoken(m: re.Match[str]) -> str | None:
+    out: list[str] = []
+    found = False
+    left = 0
+    direct = linked = password = False
+    previous = ""
+    for piece in re.findall(r"[^ \t]*[ \t]|[^ \t]+$", m.group(0)):
+        word = piece.rstrip(" \t")
+        if not word:
+            out.append(piece)
+            continue
+        opened = word.lstrip(_OPEN)
+        core = opened.rstrip(_CLOSE)
+        tail = opened[len(core):]
+        lower = core.lower()
+        value = ""
+        # `clave:VALUE`, in one word.
+        glued = re.search(r"[:=]", core)
+        name = core[: glued.start()].rstrip(_CLOSE).lower() if glued else ""
+        if glued and _spoken_name(name, previous):
+            given = core[glued.end():].lstrip(_OPEN)
+            if _looks_like_key(given, True) or (name in _SPOKEN_PASSWORDS and _looks_chosen(given)):
+                value = given
+            left = _SPOKEN_WINDOW
+            direct = linked = password = False
+        elif _spoken_name(lower, previous):
+            left = _SPOKEN_WINDOW
+            direct = True
+            linked = ":" in tail or "=" in tail
+            password = lower in _SPOKEN_PASSWORDS
+        elif left > 0:
+            left -= 1
+            if lower in _SPOKEN_LINKS:
+                linked = True
+            else:
+                if previous not in _SPOKEN_IDS and (
+                    _looks_like_key(core, direct) or (password and direct and linked and _looks_chosen(core))
+                ):
+                    value = core
+                direct = False
+        if value:
+            end = len(word) - len(tail)  # `value` ends where `core` does
+            out.append(piece[: end - len(value)] + _full("secret") + piece[end:])
+            found = True
+        else:
+            out.append(piece)
+        previous = lower
+    return "".join(out) if found else None
+
+
 _NAMES_STRONG = (
     r"password|passwd|pwd|passphrase|secret|api[_-]?key|apikey|access[_-]?key|private[_-]?key|"
     r"signing[_-]?key|encryption[_-]?key|access[_-]?token|auth[_-]?token"
@@ -198,6 +310,8 @@ _RULES: List[Tuple[str, re.Pattern, Replacer]] = [
         ("api_key", r"\bgh[pousr]_[A-Za-z0-9]{30,}|\bgithub_pat_[A-Za-z0-9_]{22,}", 0, lambda m: _full("api_key")),
         ("api_key", r"\bglpat-[A-Za-z0-9_\-]{20,}", 0, lambda m: _full("api_key")),
         ("api_key", r"\bxox[abprs]-[A-Za-z0-9\-]{10,}|\bxapp-[A-Za-z0-9\-]{10,}", 0, lambda m: _full("api_key")),
+        # Discord bot tokens (the bot's id in Base64, a timestamp and a signature) and Telegram bot tokens.
+        ("api_key", r"\b[MNO][A-Za-z0-9_\-]{23,27}\.[A-Za-z0-9_\-]{6}\.[A-Za-z0-9_\-]{27,}|\b[0-9]{8,10}:AA[A-Za-z0-9_\-]{33,}", 0, lambda m: _full("api_key")),
         ("api_key", r"\bAIza[0-9A-Za-z_\-]{35}", 0, lambda m: _full("api_key")),
         ("api_key", r"\b[rs]k_(?:live|test)_[A-Za-z0-9]{20,}", 0, lambda m: _full("api_key")),
         ("api_key", r"\bmyk_[0-9a-f]{64}\b", 0, lambda m: _full("api_key")),
@@ -242,6 +356,8 @@ _RULES: List[Tuple[str, re.Pattern, Replacer]] = [
         ("password_assignment", r"(\$?\b[\w.\-]{0,64}(?:" + _NAMES_STRONG + r")[\w.\-]{0,64}['\x22]?[ \t]*[=:][ \t]*)(['\x22]?)([^\s'\x22,;<>]{4,})", re.I, _assignment),
         ("password_assignment", r"(\$?\b[\w.\-]{0,64}(?:" + _NAMES_WEAK + r")[\w.\-]{0,64}['\x22]?[ \t]*[=:][ \t]*)(['\x22]?)([^\s'\x22,;<>]{12,})", re.I, _assignment),
         ("password_assignment", r"((?:^|\s)--?(?:" + _CLI_NAMES + r")(?:=|[ \t]+))(['\x22]?)([^\s'\x22<>\-][^\s'\x22<>]{2,})", re.I, _assignment),
+        # A credential in a sentence.
+        ("password_assignment", r"(?:passw|passphrase|pwd|contrase|clave|llave|credenc|credent|secret|token|api|access|auth|private)[^\r\n]*", re.I, _spoken),
         # Personal data.
         ("email", r"\b[A-Za-z0-9._%+\-]{1,64}@[A-Za-z0-9.\-]{1,255}\.[A-Za-z]{2,}\b", 0, lambda m: None if m.group(0).startswith("git@") else _full("email")),
         ("ip", r"\b(?:[0-9]{1,3}\.){3}[0-9]{1,3}\b", 0, _ip),

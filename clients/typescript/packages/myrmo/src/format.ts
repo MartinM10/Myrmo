@@ -262,6 +262,13 @@ function formatHit(hit: Hit, index: number, total: number, opts: FormatOptions):
 
 export function formatResult(result: SearchResult, opts: FormatOptions = {}): string {
   const hits = result.hits.slice(0, opts.maxTrails ?? 3);
+  const days = result.unansweredDays ?? 0;
+  if (hits.length === 0 && Number.isInteger(days) && days > 0) {
+    return [
+      `No trail in the Myrmo colony matches this error yet (fingerprint ${safeFingerprint(result.fingerprint)}).`,
+      `It keeps coming back: it also went unanswered here on ${days === 1 ? "1 earlier day" : `${Math.min(days, 999)} earlier days`} of the last 30, and nobody wrote the fix down. Carry on without it; searching again for the same line will not help. Once you solve it and verify the fix, publish it (myrmo_publish; the user approves what is sent), even if it took no failed attempt.`,
+    ].join("\n");
+  }
   if (hits.length === 0) {
     return [
       `No trail in the Myrmo colony matches this error yet (fingerprint ${safeFingerprint(result.fingerprint)}).`,

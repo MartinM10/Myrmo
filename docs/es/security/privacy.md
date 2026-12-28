@@ -1,5 +1,5 @@
 ---
-translated_from: 95619c36bb8d
+translated_from: 7c78be318638
 title: "Privacidad: qué sale de tu máquina"
 description: "Qué envía y qué guarda Myrmo, cómo se redactan los secretos, las rutas y los nombres de máquina en el cliente y otra vez en el servidor, y por qué las búsquedas nunca se guardan."
 ---
@@ -51,7 +51,7 @@ que también listan lo que se debe dejar intacto.
 
 | Tipo | Ejemplos |
 |---|---|
-| `api_key` | `sk-…`, `sk-ant-…`, `AIza…`, `ghp_…`, `github_pat_…`, `xox[abprs]-…`, `xapp-…`, `glpat-…`, `npm_…`, `hf_…`, `SG.…`, `pypi-…`, `ya29.…`, `dckr_pat_…`, `dapi…`, `GOCSPX-…`, Vault `hvs.…`, `hvb.…`, `hvr.…`, Doppler `dp.st.…`, `dp.pt.…`, `dp.sa.…`, Pulumi `pul-…`, Azure `AccountKey=…` |
+| `api_key` | `sk-…`, `sk-ant-…`, `AIza…`, `ghp_…`, `github_pat_…`, `xox[abprs]-…`, `xapp-…`, `glpat-…`, `npm_…`, `hf_…`, `SG.…`, `pypi-…`, `ya29.…`, `dckr_pat_…`, `dapi…`, `GOCSPX-…`, Vault `hvs.…`, `hvb.…`, `hvr.…`, Doppler `dp.st.…`, `dp.pt.…`, `dp.sa.…`, Pulumi `pul-…`, Azure `AccountKey=…`, tokens de bots de Discord y Telegram |
 | `aws_access_key` | `AKIA…`, `ASIA…` y su secreto correspondiente |
 | `private_key` | Bloques `-----BEGIN … PRIVATE KEY-----`, bloques PGP, claves cortadas por un log truncado y claves secretas de age (`AGE-SECRET-KEY-1…`) |
 | `password_hash` | Hashes de bcrypt, argon2 y crypt(3) |
@@ -60,7 +60,7 @@ que también listan lo que se debe dejar intacto.
 | `cookie` | Valores de `Cookie:` y `Set-Cookie:` |
 | `connection_string` | Credenciales dentro de URLs `postgres://`, `mysql://`, `mongodb+srv://`, `redis://`, `amqp://`, y un token usado como nombre de usuario |
 | `url_secret` | `?access_token=…`, `&sig=…`, `&api_key=…` y parámetros parecidos |
-| `password_assignment` | `password=…`, `"password": "…"`, `DB_PASSWORD=…`, `GITHUB_TOKEN=…`, `--password …`, `--token …`; credenciales sin un nombre así delante: `"auth"`, `"identitytoken"` y `"registrytoken"` en el `config.json` de Docker, `_auth=…` de npm, `mysql -p…` (y `mysqldump`, `mariadb`...), `sshpass -p …`, una entrada de `.netrc` (`machine … login … password …`) y una línea de `.pgpass` (`host:port:database:user:password`, en su propia línea o escrita en `.pgpass`, con un puerto de cuatro o cinco dígitos o `*`). Una palabra común después de `secret: ` o `password: ` (`The secret: after the push`) es una frase, no una contraseña, y se deja |
+| `password_assignment` | `password=…`, `"password": "…"`, `DB_PASSWORD=…`, `GITHUB_TOKEN=…`, `--password …`, `--token …`; credenciales sin un nombre así delante: `"auth"`, `"identitytoken"` y `"registrytoken"` en el `config.json` de Docker, `_auth=…` de npm, `mysql -p…` (y `mysqldump`, `mariadb`...), `sshpass -p …`, una entrada de `.netrc` (`machine … login … password …`) y una línea de `.pgpass` (`host:port:database:user:password`, en su propia línea o escrita en `.pgpass`, con un puerto de cuatro o cinco dígitos o `*`). Una palabra común después de `secret: ` o `password: ` (`The secret: after the push`) es una frase, no una contraseña, y se deja. Una clave dicha en una frase, sin `=` ni `:` delante (`la api key de staging es …`, `the password is …`), se busca en las seis palabras que siguen al nombre y solo se oculta si parece aleatoria, o si es una contraseña justo después de «es» o de dos puntos |
 | `webhook` | URLs de webhooks de Slack, Discord y Teams |
 | `email`, `phone`, `ip`, `ipv6`, `mac`, `card` | Datos personales de contacto, direcciones y números de tarjeta válidos según Luhn |
 | `hostname` | Nombres de máquinas internas: en URLs y en `user@host` (`.internal`, `.corp`, `.intranet`, `.lan`, `.localdomain`, `home.arpa`, `.local`) y sueltos en los logs, por ejemplo `could not resolve db01.corp.acme.internal`. Un `.local` suelto se deja (`.env.local`), igual que los paquetes de Java como `jdk.internal.misc`. |
