@@ -272,7 +272,7 @@ test("the lookup sends the project's own dependencies, and the opt-out sends non
   await lookup("TypeError: x", { env: { MYRMO_DETECT_PACKAGES: "0" }, settings, fetcher, cwd: dir });
   assert.equal(sent[1].environment.packages, undefined);
   assert.equal(sent[1].environment.runtime, undefined, "the opt-out leaves the project out");
-  await lookup("TypeError: x", { env: {}, settings, fetcher, cwd: tmpdir() });
+  await lookup("TypeError: x", { env: {}, settings, fetcher, cwd: mkdtempSync(join(tmpdir(), "myrmo-hook-empty-")) });
   assert.equal(sent[2].environment.packages, undefined, "a directory without manifests sends no packages");
   assert.equal(sent[2].environment.runtime, undefined);
 });
