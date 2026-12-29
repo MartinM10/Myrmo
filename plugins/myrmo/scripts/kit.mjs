@@ -24,6 +24,12 @@ const VERSION = /^\d{1,4}\.\d{1,4}\.\d{1,6}-[0-9a-f]{6,64}$/;
 
 export const kitRoot = (env = process.env) => join(env.MYRMO_HOOK_STATE_DIR || join(env.HOME || homedir(), ".myrmo"), "kit");
 
+/**
+ * Whether two versions are the same kit. A version is the server's number plus a hash of the files (0.27.0-1a2b3c4d5e):
+ * a server release alone changes the number, and the same hash means the same files.
+ */
+export const sameKit = (a, b) => VERSION.test(String(a)) && VERSION.test(String(b)) && String(a).split("-")[1] === String(b).split("-")[1];
+
 /** The kit in use: {version, dir, dev} or null. */
 export function currentKit(env = process.env) {
   if (env.MYRMO_KIT_DEV) return existsSync(env.MYRMO_KIT_DEV) ? { version: "dev", dir: env.MYRMO_KIT_DEV, dev: true } : null;
@@ -53,7 +59,8 @@ export function verifyBundle(bytes, manifest, keys = KIT_PUBLIC_KEYS) {
 }
 
 /**
- * Installs the colony's kit when it is newer than the one in use. Returns {state: "installed"|"current"|"none", version}.
+ * Installs the colony's kit when it is not the one in use (sameKit: the version returned is then the one installed, which
+ * may carry an older server's number). Returns {state: "installed"|"current"|"none", version}.
  * "none": the colony serves no kit (the public colony, an older server). Throws when a kit was offered but is not valid.
  */
 export async function installKit({ url, apiKey, env = process.env, fetcher = fetch, timeoutMs = 8000, keys = KIT_PUBLIC_KEYS, headers = {} }) {
@@ -64,8 +71,9 @@ export async function installKit({ url, apiKey, env = process.env, fetcher = fet
   if (res.status === 404 || res.status === 401 || res.status === 403) return { state: "none" };
   if (!res.ok) throw new Error(`the colony answered ${res.status} for its kit`);
   const manifest = await res.json();
-  if (currentKit(env)?.version === manifest.version) return { state: "current", version: manifest.version };
   if (!VERSION.test(String(manifest.version))) throw new Error("not a kit manifest");
+  const inUse = currentKit(env)?.version;
+  if (sameKit(inUse, manifest.version)) return { state: "current", version: inUse };
   const got = await fetcher(`${base}/v1/kit/${manifest.version}.json`, { headers: h, signal: AbortSignal.timeout(timeoutMs) });
   if (!got.ok) throw new Error(`the colony answered ${got.status} for its kit`);
   const files = verifyBundle(Buffer.from(await got.arrayBuffer()), manifest, keys);

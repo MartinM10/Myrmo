@@ -7,7 +7,7 @@ import { join } from "node:path";
 import { AGY_WORKLOG_EVENTS, AGY_WORKLOG_GROUP, CLINE_HOOK_EVENTS, CLINE_MARK, GEMINI_HOOK_EVENTS, GEMINI_HOOK_NAME, claudeCodeSetUp, claudeWorkLogHook, clineHooksDir, clineInstalled, geminiInstalled, targets } from "./init.js";
 import { compareVersions, describeColony, VERSION, VERSION_SHAPE } from "./server.js";
 import { t } from "./i18n.js";
-import { findKit, GET_KIT, type KitInfo } from "./kit.js";
+import { findKit, GET_KIT, sameKit, type KitInfo } from "./kit.js";
 
 export type Level = "ok" | "warn" | "fail";
 export interface Check {
@@ -47,7 +47,7 @@ export function kitCheck(kit: KitInfo | null, offered: string | undefined, priva
     return { level: "warn", name, detail: t(`a kit in development, unsigned (MYRMO_KIT_DEV=${kit.dir})`, `un kit en desarrollo, sin firmar (MYRMO_KIT_DEV=${kit.dir})`), fix: t("Unset MYRMO_KIT_DEV unless you are developing the kit.", "Quita MYRMO_KIT_DEV salvo que estés desarrollando el kit.") };
   }
   if (kit) {
-    if (offered && offered !== kit.version) {
+    if (offered && !sameKit(offered, kit.version)) {
       return { level: "warn", name, detail: t(`${kit.version} installed, this colony offers ${offered}`, `${kit.version} instalado, esta colonia ofrece ${offered}`), fix: t(`${GET_KIT}   (Claude Code updates it by itself when a session starts)`, `${GET_KIT}   (Claude Code lo actualiza solo al empezar una sesión)`) };
     }
     return { level: "ok", name, detail: t(`${kit.version} installed`, `${kit.version} instalado`) };
@@ -66,7 +66,9 @@ async function call(fetchImpl: typeof fetch, url: string, key?: string): Promise
       headers: { accept: "application/json", "user-agent": "myrmo-mcp-doctor", ...(key ? { authorization: `Bearer ${key}` } : {}) },
       signal: AbortSignal.timeout(6000),
     });
-    return { status: res.status, body: (await res.text()).slice(0, 300) };
+    // Read as JSON, never shown as it is: the limit only keeps a wrong address from filling the memory, and has to leave
+    // room for /v1/version, which grows with what a colony declares.
+    return { status: res.status, body: (await res.text()).slice(0, 64 * 1024) };
   } catch (err) {
     const cause = (err as { cause?: { code?: string } }).cause?.code ?? (err as Error).name;
     return { error: String(cause) };

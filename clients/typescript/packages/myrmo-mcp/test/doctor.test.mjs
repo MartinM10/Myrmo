@@ -32,6 +32,16 @@ test("each way it can fail says what to do", async () => {
   assert.equal(find(old, "Node.js").level, "fail");
 });
 
+test("a colony's whole version answer is read: an older myrmo-mcp and another kit are said", async () => {
+  const body = (kit) => JSON.stringify({ colony: { profile: "organisation", note: "x".repeat(2000) }, clients: { mcp: "999.0.0", kit } });
+  const kit = { version: "0.36.0-abcdef1234", dir: "/k" };
+  const run = (offered) => diagnose({ ...base, kit, fetchImpl: answer({ "/readyz": { status: 200 }, "/v1/stats": { status: 200 }, "/v1/version": { status: 200, body: body(offered) } }) });
+  const checks = await run("0.37.0-0123456789");
+  assert.match(find(checks, "Myrmo version").detail, /999\.0\.0 released with this colony/);
+  assert.match(find(checks, "Colony kit").detail, /this colony offers 0\.37\.0-0123456789/);
+  assert.equal(find(await run("0.37.0-abcdef1234"), "Colony kit").level, "ok", "the same files under another number");
+});
+
 test("the public colony is flagged and never probed with a key; the report counts problems", async () => {
   let called = false;
   const checks = await diagnose({ ...base, url: "https://myrmo.dev", fetchImpl: async () => { called = true; return new Response("{}"); } });

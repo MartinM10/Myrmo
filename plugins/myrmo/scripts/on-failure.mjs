@@ -46,7 +46,7 @@ import { homedir } from "node:os";
 import { join } from "node:path";
 import { measureAndSend } from "./effort.mjs";
 import { briefEnabled, briefNote, colonyOf, lookup, lookupEnabled, lookupNote, lookupTask, personalText, privateColony, taskOf, updateNotice } from "./lookup.mjs";
-import { currentKit, installKit, loadKit } from "./kit.mjs";
+import { currentKit, installKit, loadKit, sameKit } from "./kit.mjs";
 import { agentNote, applyPrompt, inheritAfterClear, lastCommandIn, lookupQuestion, privacyOf, sendRefusal, sessionKey, setPrivate, sharedNote, toolKind, userLine } from "./privacy.mjs";
 import { readState, stateFile, writeState } from "./state.mjs";
 
@@ -602,7 +602,7 @@ async function refreshKit(settings, cacheFile) {
     const colony = colonyOf(process.env, settings);
     if (!colony.private) return;
     const announced = JSON.parse(readFileSync(cacheFile, "utf8"))?.kit;
-    if (!announced || currentKit()?.version === announced) return;
+    if (!announced || sameKit(currentKit()?.version, announced)) return;
     await installKit({ url: colony.url, apiKey: colony.apiKey });
   } catch (err) {
     process.stderr.write(`myrmo: the colony kit was not installed: ${err.message}\n`);
