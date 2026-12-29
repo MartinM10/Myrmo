@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.66.2](https://github.com/MartinM10/Myrmo/compare/platform-v0.66.1...platform-v0.66.2) (2026-12-29)
+
+
+### Bug fixes
+
+* **mcp:** a kit with the same files is the same kit, whatever server number it carries ([#107](https://github.com/MartinM10/Myrmo/issues/107)) ([aed733a](https://github.com/MartinM10/Myrmo/commit/aed733af0f0753a5c39aad26dd1fc36b620cb7fa))
+* **mcp:** doctor reads the colony's whole version answer ([aed733a](https://github.com/MartinM10/Myrmo/commit/aed733af0f0753a5c39aad26dd1fc36b620cb7fa))
+
 ## [0.66.1](https://github.com/MartinM10/Myrmo/compare/platform-v0.66.0...platform-v0.66.1) (2026-12-28)
 
 
