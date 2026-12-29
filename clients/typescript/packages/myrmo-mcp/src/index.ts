@@ -262,10 +262,11 @@ if (args[0] === "kit") {
     console.error(tx("Usage: myrmo-mcp kit [install|status]", "Uso: myrmo-mcp kit [install|status]"));
     process.exit(2);
   }
-  const { findKit, installFromColony } = await import("./kit.js");
+  const { findKit, installFromColony, sameKit } = await import("./kit.js");
   if (sub === "status") {
     const kit = await findKit();
     const offered = (await askVersion(5000))?.clients?.kit;
+    const upToDate = sameKit(kit?.version, offered);
     console.log(
       kit
         ? kit.dev
@@ -275,10 +276,10 @@ if (args[0] === "kit") {
     );
     console.log(
       offered
-        ? tx(`${colonyUrl} offers: ${offered}${kit?.version === offered ? " (up to date)" : ""}`, `${colonyUrl} ofrece: ${offered}${kit?.version === offered ? " (al día)" : ""}`)
+        ? tx(`${colonyUrl} offers: ${offered}${upToDate ? " (up to date)" : ""}`, `${colonyUrl} ofrece: ${offered}${upToDate ? " (al día)" : ""}`)
         : tx(`${colonyUrl} offers none: it is the public colony, a server older than the kit, or your key is not a member's`, `${colonyUrl} no ofrece ninguno: es la colonia pública, un servidor anterior al kit, o tu clave no es de un miembro`),
     );
-    if (offered && kit?.version !== offered && !kit?.dev) console.log(tx("Install it with: npx myrmo-mcp@latest kit", "Instálalo con: npx myrmo-mcp@latest kit"));
+    if (offered && !upToDate && !kit?.dev) console.log(tx("Install it with: npx myrmo-mcp@latest kit", "Instálalo con: npx myrmo-mcp@latest kit"));
     process.exit(0);
   }
   const before = (await findKit())?.version;

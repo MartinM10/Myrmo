@@ -5,7 +5,7 @@ import { createHash, generateKeyPairSync, sign } from "node:crypto";
 import { existsSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { currentKit, installKit, loadKit, verifyBundle } from "../scripts/kit.mjs";
+import { currentKit, installKit, loadKit, sameKit, verifyBundle } from "../scripts/kit.mjs";
 
 const { publicKey, privateKey } = generateKeyPairSync("ed25519");
 const KEYS = [publicKey.export({ type: "spki", format: "pem" })];
@@ -47,6 +47,19 @@ test("installs, says when it is current, and a colony without a kit is not an er
   await installKit({ url: "http://c", env, fetcher: colony(newer), keys: KEYS });
   assert.equal(currentKit(env).version, "0.27.1-0123456789");
   assert.ok(existsSync(join(env.MYRMO_HOOK_STATE_DIR, "kit", "0.27.0-abcdef1234")), "the previous kit stays for a while");
+});
+
+test("the same files under a newer server's number are not installed again", async () => {
+  const env = { MYRMO_HOOK_STATE_DIR: mkdtempSync(join(tmpdir(), "kit-")) };
+  await installKit({ url: "http://c", env, fetcher: colony(make({ "a.mjs": "" })), keys: KEYS });
+  const asked = [];
+  const renamed = make({ "a.mjs": "" }, "0.28.0-abcdef1234");
+  const fetcher = async (url, init) => (asked.push(url), colony(renamed)(url, init));
+  assert.deepEqual(await installKit({ url: "http://c", env, fetcher, keys: KEYS }), { state: "current", version: "0.27.0-abcdef1234" });
+  assert.deepEqual(asked, ["http://c/v1/kit"], "the bundle is not downloaded");
+  assert.equal(sameKit("0.27.0-abcdef1234", "0.27.0-abcdef1235"), false);
+  assert.equal(sameKit(undefined, undefined), false);
+  assert.equal(sameKit("dev", "dev"), false);
 });
 
 test("a forged kit is refused and leaves the installed one in place", async () => {

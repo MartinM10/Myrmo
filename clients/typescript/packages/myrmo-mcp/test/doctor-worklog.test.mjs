@@ -88,10 +88,27 @@ test("an agent Myrmo has no work log hook for is named, and warned about only wh
   assert.equal(withCline.level, "ok");
 });
 
+test("two versions are the same kit when their hash is, as the plugin's kit.mjs also says", async () => {
+  const { sameKit } = await import("../dist/kit.js");
+  const plugin = await import("../dist/hooks/kit.mjs");
+  for (const [a, b, same] of [
+    ["0.36.0-abcdef1234", "0.36.0-abcdef1234", true],
+    ["0.36.0-abcdef1234", "0.37.0-abcdef1234", true],
+    ["0.36.0-abcdef1234", "0.36.0-abcdef1235", false],
+    ["0.36.0-abcdef1234", undefined, false],
+    [undefined, undefined, false],
+    ["dev", "dev", false],
+  ]) {
+    assert.equal(sameKit(a, b), same, `${a} ${b}`);
+    assert.equal(plugin.sameKit(a, b), same, `kit.mjs: ${a} ${b}`);
+  }
+});
+
 test("the colony kit: installed, out of date, offered but missing, in development, or none", () => {
   const kit = { version: "1.2.3-abcdef1234", dir: "/k" };
   assert.equal(kitCheck(kit, undefined, true).level, "ok");
   assert.match(kitCheck(kit, "1.2.3-abcdef1234", true).detail, /1\.2\.3-abcdef1234 installed/);
+  assert.equal(kitCheck(kit, "1.3.0-abcdef1234", true).level, "ok", "the same files under a newer server's number");
   const old = kitCheck(kit, "1.2.4-0000000000", true);
   assert.equal(old.level, "warn");
   assert.match(old.fix, /npx myrmo-mcp@latest kit/);

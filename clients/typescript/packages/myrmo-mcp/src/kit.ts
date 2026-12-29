@@ -40,6 +40,12 @@ export async function kitApi(from: string = packageHooks()): Promise<KitApi | nu
   }
 }
 
+/** Whether two versions are the same kit, whatever server number they carry: kit.mjs's `sameKit`, for code that cannot wait. */
+export const sameKit = (a: string | undefined, b: string | undefined): boolean => {
+  const files = a?.split("-")[1];
+  return Boolean(files) && files === b?.split("-")[1];
+};
+
 /** The kit in use on this machine, or null. */
 export async function findKit(env: NodeJS.ProcessEnv = process.env, from?: string): Promise<KitInfo | null> {
   return (await kitApi(from))?.currentKit(env) ?? null;
