@@ -46,10 +46,12 @@ function machine({ profiles = ["miki"], hermes = true } = {}) {
     calls.push({ cmd: "hermes", args, home: o.env.HERMES_HOME, input: o.input ?? "" });
     const file = join(o.env.HERMES_HOME, "config.yaml");
     if (args[0] === "mcp" && args[1] === "add") {
-      const env = args[args.indexOf("--env") + 1];
+      // As argparse's nargs="*": one --env takes every value up to the next option, and a second --env replaces it.
+      const from = args.lastIndexOf("--env", args.indexOf("--")) + 1;
+      const env = args.slice(from, args.findIndex((a, i) => i >= from && a.startsWith("--")));
       const [command, ...rest] = args.slice(args.indexOf("--") + 1);
       const text = readFileSync(file, "utf8").replace(/^mcp_servers:\n(?:[ \t].*\n|\n)*/m, "");
-      writeFileSync(file, `${text}mcp_servers:\n  myrmo:\n    command: ${command}\n    args:\n${rest.map((a) => `      - ${a}\n`).join("")}    env:\n      ${env.replace("=", ": ")}\n    enabled: true\n`);
+      writeFileSync(file, `${text}mcp_servers:\n  myrmo:\n    command: ${command}\n    args:\n${rest.map((a) => `      - ${a}\n`).join("")}    env:\n${env.map((e) => `      ${e.replace("=", ": ")}\n`).join("")}    enabled: true\n`);
       return { status: 0, stdout: "✓ Saved 'myrmo'", stderr: "" };
     }
     if (args[0] === "plugins" && args[1] === "enable") return { status: 0, stdout: "✓ Plugin myrmo-worklog enabled.", stderr: "" };
@@ -94,6 +96,35 @@ test("the server goes into every agent through hermes mcp add, with this version
   assert.deepEqual(adds[0].args.slice(0, 5), ["mcp", "add", "myrmo", "--env", `MYRMO_CONFIG=${process.env.MYRMO_CONFIG}`]);
   assert.match(adds[0].input, /^Y\n/, "it answers Hermes's questions (replace, which tools)");
   assert.match(said(m), /Hermes Agent \(miki\): added the "myrmo" server/);
+});
+
+test("with the organisation's colony the server is told where the kit is, since Hermes runs it with another home", () => {
+  const m = machine();
+  run(m);
+  for (const profile of [null, "miki"]) {
+    assert.match(yaml(m, profile), new RegExp(`env:\\n      MYRMO_CONFIG: .*\\n      MYRMO_HOOK_STATE_DIR: ${join(m.home, ".myrmo").replaceAll("\\", "\\\\")}\\n`), profile ?? "default");
+  }
+  const elsewhere = machine({ profiles: [] });
+  run(elsewhere, { env: { ...elsewhere.env, MYRMO_HOOK_STATE_DIR: "/srv/myrmo" } });
+  assert.match(yaml(elsewhere), /MYRMO_HOOK_STATE_DIR: \/srv\/myrmo\n/, "a folder chosen for the kit is the one it gets");
+  const open = machine({ profiles: [] });
+  run(open, { private: false, key: undefined, url: undefined, kit: null });
+  assert.match(yaml(open), /MYRMO_CONFIG: /);
+  assert.doesNotMatch(yaml(open), /MYRMO_HOOK_STATE_DIR/, "the public colony has no kit");
+});
+
+test("an agent set up before without the kit's folder is told, not rewritten", () => {
+  const m = machine({ profiles: [] });
+  run(m);
+  assert.doesNotMatch(said(m), /if it does not have the colony kit's tools/);
+  const without = yaml(m).replace(/      MYRMO_HOOK_STATE_DIR: .*\n/, "");
+  writeFileSync(join(m.root, "config.yaml"), without);
+  m.calls.length = 0;
+  run(m);
+  assert.equal(yaml(m), without);
+  assert.equal(m.calls.some((c) => c.args[1] === "add"), false);
+  assert.match(said(m), /Hermes Agent \(default\): if it does not have the colony kit's tools \(myrmo_matters\), add MYRMO_HOOK_STATE_DIR: .*\.myrmo next to MYRMO_CONFIG/);
+  assert.match(said(m), /Not for an agent that answers people from outside your organisation/);
 });
 
 test("with the organisation's colony the plugin goes in without --worklog: it looks tasks and failures up, and logs nothing until /myrmo on", () => {
