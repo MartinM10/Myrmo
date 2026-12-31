@@ -755,10 +755,15 @@ export function findHermes(env: NodeJS.ProcessEnv = process.env, platform: NodeJ
   return null;
 }
 
+/** What a profile's config.yaml says of the server called "myrmo": the lines under its name. */
+function hermesServer(configText: string): string {
+  const block = /^mcp_servers:\n((?:[ \t].*\n|\n)*)/m.exec(configText.endsWith("\n") ? configText : `${configText}\n`)?.[1] ?? "";
+  return /^([ \t]+)myrmo:\n((?:\1[ \t]+.*\n|\n)*)/m.exec(block)?.[2] ?? "";
+}
+
 /** Whether a profile's config.yaml already starts this version of the server as "myrmo", with these settings. */
 export function hermesHasServer(configText: string, version: string, settings: string): boolean {
-  const block = /^mcp_servers:\n((?:[ \t].*\n|\n)*)/m.exec(configText.endsWith("\n") ? configText : `${configText}\n`)?.[1] ?? "";
-  const myrmo = /^([ \t]+)myrmo:\n((?:\1[ \t]+.*\n|\n)*)/m.exec(block)?.[2] ?? "";
+  const myrmo = hermesServer(configText);
   return myrmo.includes(`myrmo-mcp@${version}`) && myrmo.includes(settings);
 }
 
@@ -793,13 +798,25 @@ export function installHermes(opts: InitOptions, home: string, log: (l: string) 
   const hermes = (p: { dir: string }, args: string[], input?: string) => run(bin!, args, { env: { ...env, HERMES_HOME: p.dir }, input });
   const said = (r: { stdout: string; stderr: string }) => (r.stderr || r.stdout).trim().split("\n").filter(Boolean).slice(-1)[0] ?? "";
 
-  // The server, in each agent. Hermes runs it with its own HOME, so the settings file goes with it.
-  const addArgs = ["mcp", "add", "myrmo", "--env", `MYRMO_CONFIG=${settings}`, "--", entry.command, ...entry.args];
+  // The server, in each agent. Hermes runs it with its own HOME, so the settings file goes with it, and with an
+  // organisation's colony the folder of the kit too: without it the server starts, but the kit's tools are missing.
+  // One --env takes them all: a second one would replace the first.
+  const kitFolder = env.MYRMO_HOOK_STATE_DIR?.trim() || join(home, ".myrmo");
+  const vars = [`MYRMO_CONFIG=${settings}`, ...(opts.private ? [`MYRMO_HOOK_STATE_DIR=${kitFolder}`] : [])];
+  const addArgs = ["mcp", "add", "myrmo", "--env", ...vars, "--", entry.command, ...entry.args];
   for (const p of chosen) {
     const file = join(p.dir, "config.yaml");
     const text = existsSync(file) ? readFileSync(file, "utf8") : "";
     if (hermesHasServer(text, VERSION, settings)) {
       log(tx(`Hermes Agent (${p.name}): already set up (${file})`, `Hermes Agent (${p.name}): ya configurado (${file})`));
+      // Said, not written: adding the server again replaces the whole entry, with what its person changed in it, and an
+      // agent that answers people from outside may be without the folder on purpose.
+      if (opts.private && !hermesServer(text).includes("MYRMO_HOOK_STATE_DIR")) {
+        log(tx(
+          `Hermes Agent (${p.name}): if it does not have the colony kit's tools (myrmo_matters), add MYRMO_HOOK_STATE_DIR: ${kitFolder} next to MYRMO_CONFIG in that file. Not for an agent that answers people from outside your organisation: those tools read the team's work log.`,
+          `Hermes Agent (${p.name}): si no tiene las herramientas del kit de la colonia (myrmo_matters), añade MYRMO_HOOK_STATE_DIR: ${kitFolder} junto a MYRMO_CONFIG en ese fichero. No lo hagas en un agente que atienda a gente de fuera de tu organización: esas herramientas leen el registro de trabajo del equipo.`,
+        ));
+      }
       continue;
     }
     if (opts.dryRun || !bin) {

@@ -47,7 +47,10 @@ with its [kit](#the-colony-kit): `init` installs the kit first, and tells you wh
 For [Hermes Agent](https://github.com/NousResearch/hermes-agent), `init` finds its home (`HERMES_HOME`, as its container
 sets it, else `~/.hermes`) and adds the server to each of its agents (its profiles) with Hermes's own `hermes mcp add`,
 which also starts the server once to list its tools; open chats pick it up by themselves. Hermes starts the server with
-its own home folder, so the entry carries `MYRMO_CONFIG` pointing at the settings file `init` used.
+its own home folder, so the entry carries `MYRMO_CONFIG` pointing at the settings file `init` used and, with your
+organisation's colony, `MYRMO_HOOK_STATE_DIR` with the folder that holds its [kit](#the-colony-kit). An agent set up
+before without that folder lacks the kit's tools: `init` tells you the line to add. Leave it out of an agent that answers
+people from outside your organisation, because those tools read the team's work log.
 `--hermes-profile <name>[,<name>]` sets up only those agents (the main one is `default`). With your organisation's colony
 it also installs the colony kit's plugin in each agent and enables it with `hermes plugins enable`: each agent then gets
 what the colony knows about a new task and about a command that failed. The plugin also keeps the work log, which stays
