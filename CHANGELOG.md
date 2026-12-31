@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.66.3](https://github.com/MartinM10/Myrmo/compare/platform-v0.66.2...platform-v0.66.3) (2026-12-31)
+
+
+### Bug fixes
+
+* **mcp:** init tells Hermes where the colony's kit is ([#109](https://github.com/MartinM10/Myrmo/issues/109)) ([21a9ee8](https://github.com/MartinM10/Myrmo/commit/21a9ee898e68682a9269ea1ddb32960289528bb1))
+
 ## [0.66.2](https://github.com/MartinM10/Myrmo/compare/platform-v0.66.1...platform-v0.66.2) (2026-12-29)
 
 

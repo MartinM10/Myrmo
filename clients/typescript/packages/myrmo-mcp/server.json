@@ -27,12 +27,12 @@
     "source": "github",
     "subfolder": "clients/typescript/packages/myrmo-mcp"
   },
-  "version": "0.45.2",
+  "version": "0.45.3",
   "packages": [
     {
       "registryType": "npm",
       "identifier": "myrmo-mcp",
-      "version": "0.45.2",
+      "version": "0.45.3",
       "transport": {
         "type": "stdio"
       },
